@@ -20,6 +20,21 @@ const books = generarCatalogo(10000);
 
 Cada libro tiene los campos `isbn`, `title`, `author`, `year` y `loans`. Los ISBN son identificadores sintéticos de 13 dígitos, únicos dentro de cada catálogo. Los préstamos son enteros de 0 a 500, ambos incluidos.
 
+## Buscar libros
+
+```js
+const books = require("./src/muestra");
+const { buscarPorTitulo, buscarPorAutor, buscarPorPalabra } = require("./src/busqueda");
+
+buscarPorTitulo(books, "  DELIRIO  "); // { book: ..., comparisons: 4 }
+buscarPorAutor(books, "Laura Restrepo"); // { books: [...], comparisons: 8 }
+buscarPorPalabra(books, "años"); // { books: [...], comparisons: 8 }
+```
+
+Las búsquedas ignoran mayúsculas y espacios sobrantes. Por título se devuelve el primer libro exacto, o `book: null` si está ausente. Por autor y por subcadena del título se devuelven todas las coincidencias en `books`. Cada función cuenta una comparación por libro examinado. Los mismos métodos se exportan como `searchByTitle`, `searchByAuthor` y `searchByWord`.
+
+Para reproducir las mediciones de la [bitácora](bitacora.md#comparaciones-por-título), ejecuta `node src/medir-busqueda.js`.
+
 ## Ejecutar las pruebas
 
 ```sh
