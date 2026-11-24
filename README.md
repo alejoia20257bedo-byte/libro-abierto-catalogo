@@ -35,6 +35,19 @@ Las búsquedas ignoran mayúsculas y espacios sobrantes. Por título se devuelve
 
 Para reproducir las mediciones de la [bitácora](bitacora.md#comparaciones-por-título), ejecuta `node src/medir-busqueda.js`.
 
+## Buscar por ISBN
+
+```js
+const books = require("./src/muestra");
+const { ordenarPorISBN, buscarPorISBN, buscarPorISBNRecursiva } = require("./src/busquedaBinaria");
+
+const sorted = ordenarPorISBN(books);
+buscarPorISBN(sorted, "9789587047462"); // { book: ..., comparisons: 3 }
+buscarPorISBNRecursiva(sorted, "9789999999999"); // { book: null, comparisons: 4 }
+```
+
+Las dos funciones requieren un catálogo ordenado de menor a mayor por ISBN. También están disponibles como `searchByISBN` y `searchByISBNRecursive`. Las trazas y mediciones de la [bitácora](bitacora.md#actividad-3--búsqueda-binaria-por-isbn) se reproducen con `node src/medir-busqueda-binaria.js`.
+
 ## Ejecutar las pruebas
 
 ```sh
