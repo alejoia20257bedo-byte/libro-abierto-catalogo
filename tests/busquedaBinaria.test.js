@@ -3,7 +3,8 @@ const { test } = require("node:test");
 const sampleBooks = require("../src/muestra");
 const {
     ordenarPorISBN, buscarPorISBN, buscarPorISBNIterativa, buscarPorISBNRecursiva,
-    sortBooksByISBN, searchByISBN, searchByISBNRecursive
+    sortBooksByISBN, searchByISBN, searchByISBNRecursive,
+    primeraPosicionIsbn, firstISBNPosition, buscarCopiasPorISBN
 } = require("../src/busquedaBinaria");
 
 test("ordena una copia por ISBN y conserva el orden original", () => {
@@ -55,5 +56,33 @@ test("la muestra sin ordenar puede ocultar un ISBN existente", () => {
     for (const search of [buscarPorISBN, buscarPorISBNRecursiva]) {
         assert.deepEqual(search(sampleBooks, book.isbn), { book: null, comparisons: 3 });
         assert.equal(search(sorted, book.isbn).book, book);
+    }
+});
+
+test("busca la primera copia y cuenta también la comparación que cierra el grupo", () => {
+    const books = ["1", "2", "2", "2", "3"].map(isbn => ({ isbn }));
+    assert.equal(firstISBNPosition, primeraPosicionIsbn);
+    assert.equal(primeraPosicionIsbn(books, "2"), 1);
+    assert.deepEqual(buscarCopiasPorISBN(books, "2"), {
+        position: 1, books: books.slice(1, 4), count: 3,
+        comparisons: 6, binaryComparisons: 3, scanComparisons: 3
+    });
+    assert.equal(primeraPosicionIsbn(books, "1"), 0);
+    assert.equal(primeraPosicionIsbn(books, "3"), 4);
+    assert.equal(buscarCopiasPorISBN(books, "3").scanComparisons, 0);
+});
+
+test("cuenta copias hasta el final y cubre ISBN ausentes y catálogos vacíos", () => {
+    const books = Array.from({ length: 3 }, () => ({ isbn: "2" }));
+    assert.deepEqual(buscarCopiasPorISBN(books, "2"), {
+        position: 0, books, count: 3,
+        comparisons: 4, binaryComparisons: 2, scanComparisons: 2
+    });
+    for (const [catalog, isbn, comparisons] of [[books, "1", 2], [books, "3", 2], [[], "2", 0]]) {
+        assert.equal(primeraPosicionIsbn(catalog, isbn), -1);
+        assert.deepEqual(buscarCopiasPorISBN(catalog, isbn), {
+            position: -1, books: [], count: 0,
+            comparisons, binaryComparisons: comparisons, scanComparisons: 0
+        });
     }
 });

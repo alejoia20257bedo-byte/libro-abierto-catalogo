@@ -55,7 +55,10 @@ function generateRandomISBN() {
     return "978" + tenDigits;
 }
 
-function generarCatalogo(n) {
+function generarCatalogo(n, { duplicateCount = 0 } = {}) {
+    if (!Number.isSafeInteger(duplicateCount) || duplicateCount < 0) {
+        throw new RangeError("duplicateCount debe ser un entero no negativo");
+    }
     let generatedBooks = [];
     let ISBNs = new Set();
     for (let i = 0; i < n; i++) {
@@ -72,6 +75,16 @@ function generarCatalogo(n) {
             loans: Math.floor(Math.random() * 501)
         };
         generatedBooks.push(book);
+    }
+    if (duplicateCount > 0) {
+        const original = generatedBooks[0];
+        if (!original) {
+            throw new RangeError("Se necesita al menos un libro para crear copias");
+        }
+        original.branch = "Sede 1";
+        for (let i = 0; i < duplicateCount; i++) {
+            generatedBooks.push({ ...original, branch: `Sede ${i + 2}` });
+        }
     }
     return generatedBooks;
 }

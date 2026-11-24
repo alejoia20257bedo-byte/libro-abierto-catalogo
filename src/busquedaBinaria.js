@@ -44,10 +44,67 @@ function searchByISBNRecursive(sortedBooks, isbn, start = 0, end = sortedBooks.l
     return { book: result.book, comparisons: result.comparisons + 1 };
 }
 
+function findFirstISBN(sortedBooks, isbn) {
+    let start = 0;
+    let end = sortedBooks.length - 1;
+    let position = -1;
+    let comparisons = 0;
+
+    while (start <= end) {
+        const middle = Math.floor((start + end) / 2);
+        const order = sortedBooks[middle].isbn.localeCompare(isbn);
+        comparisons++;
+
+        if (order < 0) {
+            start = middle + 1;
+        } else {
+            if (order === 0) {
+                position = middle;
+            }
+            end = middle - 1;
+        }
+    }
+    return { position, comparisons };
+}
+
+function primeraPosicionIsbn(sortedBooks, isbn) {
+    return findFirstISBN(sortedBooks, isbn).position;
+}
+
+function searchISBNCopies(sortedBooks, isbn) {
+    const { position, comparisons: binaryComparisons } = findFirstISBN(sortedBooks, isbn);
+    const books = [];
+    let scanComparisons = 0;
+
+    if (position !== -1) {
+        books.push(sortedBooks[position]);
+        for (let i = position + 1; i < sortedBooks.length; i++) {
+            scanComparisons++;
+            if (sortedBooks[i].isbn.localeCompare(isbn) !== 0) {
+                break;
+            }
+            books.push(sortedBooks[i]);
+        }
+    }
+
+    return {
+        position,
+        books,
+        count: books.length,
+        comparisons: binaryComparisons + scanComparisons,
+        binaryComparisons,
+        scanComparisons
+    };
+}
+
 module.exports = {
     sortBooksByISBN,
     searchByISBN,
     searchByISBNRecursive,
+    primeraPosicionIsbn,
+    firstISBNPosition: primeraPosicionIsbn,
+    searchISBNCopies,
+    buscarCopiasPorISBN: searchISBNCopies,
     ordenarPorISBN: sortBooksByISBN,
     buscarPorISBN: searchByISBN,
     buscarPorISBNIterativa: searchByISBN,

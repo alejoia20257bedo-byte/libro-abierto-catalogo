@@ -14,7 +14,7 @@ Durante la generación, un `Set` registra los ISBN ya usados. Si aparece un dupl
 | --- | --- | --- |
 | Título | Cero, una o varias | Distintos registros pueden compartir título. |
 | Autor | Cero, una o varias | Un autor puede tener varios libros registrados. |
-| ISBN | Cero o una | Cada ISBN es único dentro del catálogo. |
+| ISBN | Cero, una o varias | El ISBN es único por defecto y se repite cuando se agregan copias en otras sedes. |
 
 ## Comparaciones por título
 
@@ -87,3 +87,25 @@ La medición usa ISBN de 13 dígitos consecutivos para construir catálogos dete
 node --test
 node src/medir-busqueda-binaria.js
 ```
+
+## MiniReto 4 · Libro Abierto v0.1
+
+| Tipo de consulta | ¿Los datos están ordenados por ese campo? | Algoritmo elegido y motivo | Complejidad por consulta |
+| --- | --- | --- | --- |
+| Título exacto | No | Lineal hasta la primera coincidencia en el orden original. | O(n) en el peor caso, O(1) en el mejor. |
+| Autor exacto | No | Lineal sobre todos los registros para reunir los libros del autor. | O(n). |
+| Palabra o subcadena del título | No | Lineal sobre todos los títulos porque la coincidencia puede empezar en cualquier carácter. | O(n) registros examinados. |
+| ISBN exacto | Sí, en una copia del catálogo | Binaria para localizar la primera coincidencia y recorrido a la derecha para reunir las copias contiguas. | O(log n + k), con k copias encontradas. |
+
+`n` incluye las copias adicionales. La copia ordenada se prepara una vez y se reutiliza en las consultas por ISBN. Las búsquedas de texto cuentan una comparación por registro examinado.
+
+La búsqueda de la primera posición registra una coincidencia en el punto medio y sigue buscando a su izquierda. Si el ISBN está ausente, devuelve `-1` y omite el recorrido. Un catálogo vacío requiere cero comparaciones. Si el grupo termina en el último registro, el recorrido termina al llegar al límite del arreglo. Si lo sigue un ISBN distinto, la comparación que lo detecta también se cuenta. La primera copia ya se confirmó durante la búsqueda binaria.
+
+Por ejemplo, en el grupo ordenado `[1, 2, 2, 2, 3]`, la consulta por `2` empieza en el punto medio y termina en el índice 1 tras tres comparaciones binarias. El recorrido examina las dos copias siguientes y el `3`, para un total de seis comparaciones y tres copias.
+
+```sh
+node src/catalogo.js
+node --test
+```
+
+El reporte muestra una consulta de cada tipo y tres casos por ISBN. El ISBN repetido devuelve cuatro copias en cuatro sedes, el segundo ISBN devuelve una copia y la consulta por `9790000000000` devuelve cero. Los ISBN generados y los conteos de las consultas exitosas dependen de los datos de cada ejecución.

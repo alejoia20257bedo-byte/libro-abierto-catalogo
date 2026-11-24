@@ -3,6 +3,8 @@ const { execFileSync } = require("node:child_process");
 const path = require("node:path");
 const { test } = require("node:test");
 const { generarCatalogo } = require("../src/generador");
+const { crearCatalogo } = require("../src/catalogo");
+const { buscarPorISBNIterativa, buscarPorISBNRecursiva } = require("../src/busquedaBinaria");
 
 test("genera 10 000 libros con ISBN únicos de 13 dígitos", () => {
     const books = generarCatalogo(10000);
@@ -42,4 +44,33 @@ test("muestra exactamente los primeros cinco libros y resume toda la muestra", (
     assert.match(output, /Año más antiguo: 1924/);
     assert.match(output, /Año más reciente: 2007/);
     assert.match(output, /Total de préstamos: 1730/);
+});
+
+test("integra las búsquedas con 10 000 ISBN únicos y copias opcionales en otras sedes", () => {
+    const catalogo = crearCatalogo({ duplicateCount: 2 });
+    const { libros, librosOrdenados } = catalogo;
+    const original = libros[0];
+    assert.equal(libros.length, 10002);
+    assert.equal(new Set(libros.map(book => book.isbn)).size, 10000);
+    assert.notEqual(libros, librosOrdenados);
+    assert.deepEqual(catalogo.porTitulo(original.title), { book: original, comparisons: 1 });
+    assert.equal(catalogo.porAutor(original.author).comparisons, libros.length);
+    assert.equal(catalogo.porPalabra(original.title.split(" ")[0]).comparisons, libros.length);
+
+    const resultado = catalogo.porISBN(original.isbn);
+    assert.equal(resultado.count, 3);
+    assert.equal(librosOrdenados[resultado.position], original);
+    assert.deepEqual(resultado.books.map(book => book.branch), ["Sede 1", "Sede 2", "Sede 3"]);
+    for (const buscar of [buscarPorISBNIterativa, buscarPorISBNRecursiva]) {
+        const { book } = buscar(librosOrdenados, original.isbn);
+        assert.ok(resultado.books.includes(book));
+    }
+});
+
+test("valida las copias adicionales y conserva la generación sin copias", () => {
+    assert.equal(generarCatalogo(1, { duplicateCount: 0 })[0].branch, undefined);
+    assert.deepEqual(generarCatalogo(0), []);
+    assert.throws(() => generarCatalogo(0, { duplicateCount: 1 }), RangeError);
+    assert.throws(() => generarCatalogo(1, { duplicateCount: -1 }), RangeError);
+    assert.throws(() => generarCatalogo(1, { duplicateCount: 1.5 }), RangeError);
 });

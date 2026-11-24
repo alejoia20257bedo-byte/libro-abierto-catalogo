@@ -1,6 +1,27 @@
 # Libro Abierto — Catálogo
 
-Ejercicio de JavaScript para explorar una muestra de libros y generar catálogos sintéticos. Requiere Node.js 20 o posterior y funciona sin dependencias externas.
+Libro Abierto v0.1 es un catálogo sintético en JavaScript que permite buscar libros por título exacto, autor exacto, subcadena del título o ISBN. Requiere Node.js 20 o posterior y funciona sin dependencias externas.
+
+## Ejecutar el catálogo v0.1
+
+```sh
+node src/catalogo.js
+```
+
+El reporte genera 10 000 libros con ISBN distintos y añade tres copias del primer ISBN en otras sedes. Muestra el algoritmo, el resultado y las comparaciones de cada consulta. El ejemplo por ISBN incluye un grupo de cuatro copias, un registro único y un ISBN ausente.
+
+```js
+const { crearCatalogo } = require("./src/catalogo");
+
+const catalogo = crearCatalogo({ duplicateCount: 3 });
+const { isbn, title, author } = catalogo.libros[0];
+catalogo.porTitulo(title); // Primer título exacto
+catalogo.porAutor(author); // Todos los registros del autor
+catalogo.porPalabra(title.split(" ")[0]); // Todos los títulos que contienen la subcadena
+catalogo.porISBN(isbn); // { position, books, count, comparisons, binaryComparisons, scanComparisons }
+```
+
+Las búsquedas de texto recorren el catálogo original. La búsqueda por ISBN usa una copia ordenada, localiza la primera posición y devuelve todos los registros con ese ISBN. Si falta el ISBN, la posición es `-1` y el total de copias es cero.
 
 ## Explorar la muestra
 
@@ -18,7 +39,7 @@ const { generarCatalogo } = require("./src/generador");
 const books = generarCatalogo(10000);
 ```
 
-Cada libro tiene los campos `isbn`, `title`, `author`, `year` y `loans`. Los ISBN son identificadores sintéticos de 13 dígitos, únicos dentro de cada catálogo. Los préstamos son enteros de 0 a 500, ambos incluidos.
+Cada libro tiene los campos `isbn`, `title`, `author`, `year` y `loans`. Por defecto, los ISBN sintéticos de 13 dígitos son únicos. `generarCatalogo(10000, { duplicateCount: 3 })` agrega tres registros con el ISBN del primer libro y asigna una sede distinta a cada registro de ese ISBN mediante `branch`. Los préstamos son enteros de 0 a 500, ambos incluidos.
 
 ## Buscar libros
 
@@ -47,6 +68,8 @@ buscarPorISBNRecursiva(sorted, "9789999999999"); // { book: null, comparisons: 4
 ```
 
 Las dos funciones requieren un catálogo ordenado de menor a mayor por ISBN. También están disponibles como `searchByISBN` y `searchByISBNRecursive`. Las trazas y mediciones de la [bitácora](bitacora.md#actividad-3--búsqueda-binaria-por-isbn) se reproducen con `node src/medir-busqueda-binaria.js`.
+
+`primeraPosicionIsbn(sorted, isbn)` devuelve el índice de la primera copia, contando desde cero, o `-1` si el ISBN está ausente. `buscarCopiasPorISBN(sorted, isbn)` también devuelve las copias y el desglose de comparaciones.
 
 ## Ejecutar las pruebas
 
