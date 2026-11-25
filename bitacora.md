@@ -109,3 +109,83 @@ node --test
 ```
 
 El reporte muestra una consulta de cada tipo y tres casos por ISBN. El ISBN repetido devuelve cuatro copias en cuatro sedes, el segundo ISBN devuelve una copia y la consulta por `9790000000000` devuelve cero. Los ISBN generados y los conteos de las consultas exitosas dependen de los datos de cada ejecución.
+
+## MiniReto 5 — Bubble Sort
+
+### Objective
+
+Implement Bubble Sort to organize the Colombian literature catalog by publication year, from oldest to newest, and measure comparisons and swaps.
+
+### Implemented algorithms
+
+- **Original Bubble Sort:** Uses nested loops to compare neighboring elements and exchange them when necessary.
+- **Optimized Bubble Sort:** Uses a Boolean flag to detect whether a complete pass occurred without swaps. If no swaps occur, the algorithm terminates early.
+- **Comparator:** `byYear(a, b)` sorts books in ascending publication-year order.
+
+Both versions create a copy of the input array, preserving the original order.
+
+### Trace of the first two passes
+
+Original sample:
+
+`[1967, 1924, 2006, 2004, 1999, 2007, 1988, 2002]`
+
+**Pass 1**
+
+Result: `[1924, 1967, 2004, 1999, 2006, 1988, 2002, 2007]`
+
+Comparisons: 7  
+Swaps: 5
+
+**Pass 2**
+
+| Step | Compared values | Swap? |
+|---|---|---|
+| 1 | 1924 and 1967 | No |
+| 2 | 1967 and 2004 | No |
+| 3 | 2004 and 1999 | Yes |
+| 4 | 2004 and 2006 | No |
+| 5 | 2006 and 1988 | Yes |
+| 6 | 2006 and 2002 | Yes |
+
+Result: `[1924, 1967, 1999, 2004, 1988, 2002, 2006, 2007]`
+
+Comparisons: 6  
+Swaps: 3
+
+### Performance measurements
+
+Complete the following table using the output of `node src/medirOrdenamiento.js`.
+
+| State | Version | Comparisons | Swaps |
+|---|---|---:|---:|
+| Random | Original | 499,500 | Pending measurement |
+| Random | Optimized | Pending measurement | Pending measurement |
+| Sorted | Original | 499,500 | 0 |
+| Sorted | Optimized | 999 | 0 |
+| Reversed | Original | 499,500 | Pending measurement |
+| Reversed | Optimized | Pending measurement | Pending measurement |
+
+### Time complexity
+
+**Original Bubble Sort**
+
+Best case: O(n²)  
+Worst case: O(n²)
+
+The original version makes the same number of comparisons regardless of whether the array is already sorted.
+
+**Optimized Bubble Sort**
+
+Best case: O(n)  
+Worst case: O(n²)
+
+When the array is already sorted, the algorithm completes only one pass, performing n − 1 comparisons.
+
+For reversed or heavily disordered data, the algorithm may still require a quadratic number of comparisons.
+
+### Conclusion
+
+Bubble Sort is simple to implement and understand, but its quadratic worst-case complexity makes it inefficient for large catalogs.
+
+The early-exit optimization improves performance substantially when the data is already sorted or nearly sorted, without changing the final sorting result.
