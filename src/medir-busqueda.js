@@ -3,7 +3,7 @@ const sampleBooks = require("./muestra");
 
 const measurements = [];
 for (const size of [100, 1000, 10000]) {
-    // Distinct titles make the first match predictable at each position.
+    // Generate a distinct title for each position so the first match is predictable.
     const books = Array.from({ length: size }, (_, index) => ({
         title: `Libro de prueba ${index + 1}`
     }));

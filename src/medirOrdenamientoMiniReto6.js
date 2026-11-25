@@ -5,6 +5,7 @@ const { byYear, bubbleSortOptimized, selectionSort, insertionSort } = require(".
 
 let seed = 6;
 const books = generarCatalogo(2000, {
+    // Advance the seeded generator to make the benchmark dataset reproducible.
     random() {
         seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
         return seed / 2 ** 32;

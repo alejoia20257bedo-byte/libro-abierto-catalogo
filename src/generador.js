@@ -1,3 +1,4 @@
+// Pick a publication year from 1900 through 2026.
 function generateRandomYear(random) {
     let year = Math.floor(random() * (2026 - 1900 + 1) + 1900);
     return year;
@@ -34,18 +35,21 @@ const lastNames = [
     "Brown"
 ];
 
+// Combine a randomly chosen adjective and noun into a synthetic title.
 function generateRandomTitle(random) {
     const randomAdjective = adjectives[Math.floor(random() * adjectives.length)];
     const randomNoun = nouns[Math.floor(random() * nouns.length)];
     return `${randomAdjective} ${randomNoun}`;
 }
 
+// Combine a randomly chosen first and last name into a synthetic author.
 function generateRandomAuthor(random) {
     const randomFirstName = firstNames[Math.floor(random() * firstNames.length)];
     const randomLastName = lastNames[Math.floor(random() * lastNames.length)];
     return `${randomFirstName} ${randomLastName}`;
 }
 
+// Create a synthetic 13-digit ISBN with the 978 prefix.
 function generateRandomISBN(random) {
     // Math.random() generates a random decimal between 0 (inclusive) and 1 (exclusive)
     // Math.floor() rounds a number down to the nearest whole integer.
@@ -55,6 +59,7 @@ function generateRandomISBN(random) {
     return "978" + tenDigits;
 }
 
+// Generate books with distinct ISBNs and optionally add branch copies of the first book.
 function generarCatalogo(n, { duplicateCount = 0, random = Math.random } = {}) {
     if (!Number.isSafeInteger(duplicateCount) || duplicateCount < 0) {
         throw new RangeError("duplicateCount debe ser un entero no negativo");
@@ -89,7 +94,7 @@ function generarCatalogo(n, { duplicateCount = 0, random = Math.random } = {}) {
     return generatedBooks;
 }
 
-// Input must already be ordered by year. Each selected pair adds one inversion.
+// Copy a year-ordered catalog and add inversions by swapping disjoint pairs near the end.
 function displaceLateBooks(sortedBooks, changes = 0) {
     if (!Number.isSafeInteger(changes) || changes < 0) {
         throw new RangeError("changes debe ser un entero no negativo");
@@ -109,10 +114,12 @@ function displaceLateBooks(sortedBooks, changes = 0) {
     return books;
 }
 
+// Generate a catalog ordered by year with a limited number of late inversions.
 function nearlySorted(n, changes = 0) {
     if (!Number.isSafeInteger(n) || n < 0) {
         throw new RangeError("n debe ser un entero no negativo");
     }
+    // Compare publication years from oldest to newest.
     const sortedBooks = generarCatalogo(n).sort((a, b) => a.year - b.year);
     return displaceLateBooks(sortedBooks, changes);
 }

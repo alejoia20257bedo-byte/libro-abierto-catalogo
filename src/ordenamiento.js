@@ -1,10 +1,10 @@
 
-// A comparator is a function that tells a sorting algorithm which of two elements should come first.
+// Compare books by publication year from oldest to newest.
 function byYear(a, b) {
     return a.year - b.year
 }
 
-// Bubble Sort works by comparing neighboring elements and swapping them whenever they're in the wrong order.
+// Sort a copy by swapping out-of-order neighbors and count comparisons and swaps.
 function bubbleSort(array, compare) {
     let copy = [...array]
     let comparisons = 0
@@ -28,6 +28,7 @@ function bubbleSort(array, compare) {
     }
 }
 
+// Sort a copy with adjacent swaps and stop after a pass with no swaps.
 function bubbleSortOptimized(array, compare) {
     const copy = [...array];
     let comparisons = 0;
@@ -51,6 +52,7 @@ function bubbleSortOptimized(array, compare) {
     return { sortedArray: copy, comparisons, swaps };
 }
 
+// Sort a copy by selecting the minimum on each pass and count comparisons and swaps.
 function selectionSort(array, compare) {
     let copy = [...array]
     let comparisons = 0
@@ -75,6 +77,7 @@ function selectionSort(array, compare) {
     }
 }
 
+// Sort a copy by inserting each item into the ordered prefix and count comparisons, shifts, and insertions.
 function insertionSort(array, compare) {
     const copy = [...array];
     let comparisons = 0;

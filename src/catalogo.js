@@ -2,6 +2,7 @@ const { generarCatalogo } = require("./generador");
 const { buscarPorTitulo, buscarPorAutor, buscarPorPalabra } = require("./busqueda");
 const { ordenarPorISBN, buscarCopiasPorISBN } = require("./busquedaBinaria");
 
+// Build the catalog and expose queries over its original and ISBN-ordered views.
 function crearCatalogo({ duplicateCount = 3 } = {}) {
     const libros = generarCatalogo(10000, { duplicateCount });
     const librosOrdenados = ordenarPorISBN(libros);
@@ -9,13 +10,18 @@ function crearCatalogo({ duplicateCount = 3 } = {}) {
     return {
         libros,
         librosOrdenados,
+        // Find the first book with the requested title.
         porTitulo: titulo => buscarPorTitulo(libros, titulo),
+        // Collect books by the requested author.
         porAutor: autor => buscarPorAutor(libros, autor),
+        // Collect books whose titles contain the query.
         porPalabra: palabra => buscarPorPalabra(libros, palabra),
+        // Find all copies of the requested ISBN in the ordered catalog.
         porISBN: isbn => buscarCopiasPorISBN(librosOrdenados, isbn)
     };
 }
 
+// Print example catalog queries with their results and comparison counts.
 function mostrarReporte() {
     const catalogo = crearCatalogo();
     const [primero, segundo] = catalogo.libros;
@@ -31,6 +37,7 @@ function mostrarReporte() {
 
     for (const isbn of [primero.isbn, segundo.isbn, "9790000000000"]) {
         const resultado = catalogo.porISBN(isbn);
+        // Extract the branch names from the ISBN matches.
         const sedes = resultado.books.map(book => book.branch).filter(Boolean);
         const detalle = sedes.length ? ` (${sedes.join(", ")})` : "";
         filas.push([
@@ -42,6 +49,7 @@ function mostrarReporte() {
 
     console.log(`Libro Abierto v0.1 · ${catalogo.libros.length} registros`);
     console.log("Comparaciones por ISBN: total (búsqueda binaria + recorrido).");
+    // Convert each result row into an object with named table columns.
     console.table(filas.map(([Tipo, Consulta, Algoritmo, Resultado, Comparaciones]) => ({
         Tipo, Consulta, Algoritmo, Resultado, Comparaciones
     })));

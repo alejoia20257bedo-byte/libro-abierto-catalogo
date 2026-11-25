@@ -3,7 +3,9 @@ const assert = require("node:assert/strict");
 const { byYear, bubbleSortOptimized, selectionSort, insertionSort } = require("../src/ordenamiento");
 const { nearlySorted, casiOrdenado, displaceLateBooks } = require("../src/generador");
 
+// Check each algorithm's comparison and movement counts against the hand trace.
 test("cuenta llamadas al comparador y movimientos de la traza sin mutar la entrada", () => {
+    // Turn each trace year into an immutable book record.
     const books = [2006, 1967, 2004, 1924, 1999].map(year => Object.freeze({ year }));
     Object.freeze(books);
     const expected = [...books].sort(byYear);
@@ -14,6 +16,7 @@ test("cuenta llamadas al comparador y movimientos de la traza sin mutar la entra
     ];
     for (const [sort, counts] of cases) {
         let calls = 0;
+        // Count comparator calls independently while ordering by year.
         const result = sort(books, (a, b) => {
             calls++;
             return byYear(a, b);
@@ -23,6 +26,7 @@ test("cuenta llamadas al comparador y movimientos de la traza sin mutar la entra
     }
 });
 
+// Check trivial inputs and verify that insertion sort preserves the order of equal years.
 test("ordena entradas vacías, unitarias y con empates", () => {
     const first = { year: 2000 };
     const second = { year: 2000 };
@@ -36,6 +40,7 @@ test("ordena entradas vacías, unitarias y con empates", () => {
             assert.equal(result.swaps, 0);
         }
         const { sortedArray } = sort([first, second, earlier], byYear);
+        // Extract the years to compare the sorted keys.
         assert.deepEqual(sortedArray.map(book => book.year), [1999, 2000, 2000]);
     }
     const stable = insertionSort([first, second, earlier], byYear).sortedArray;
@@ -43,19 +48,25 @@ test("ordena entradas vacías, unitarias y con empates", () => {
     assert.equal(stable[2], second);
 });
 
+// Check that late swaps are disjoint and that the generator handles ties, limits, and invalid inputs.
 test("crea inversiones disjuntas al final y limita los cambios a los pares disponibles", () => {
     const years = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 18, 19];
+    // Wrap fixture years in book records for the displacement helper.
     const books = Object.freeze(years.map(year => ({ year })));
     const displaced = displaceLateBooks(books, 100);
+    // Extract the displaced years to compare the resulting sequence.
     assert.deepEqual(displaced.map(book => book.year), [...years.slice(0, 15), 16, 18, 17, 19, 18]);
     assert.deepEqual(displaceLateBooks(books, 0), books);
     assert.deepEqual(displaceLateBooks(books.slice(17, 19), 2), books.slice(17, 19));
     assert.equal(casiOrdenado, nearlySorted);
     assert.deepEqual(nearlySorted(0, 5), []);
     assert.equal(nearlySorted(1, 5).length, 1);
+    // Check each year's order relative to the preceding book.
     assert.ok(nearlySorted(20, 0).every((book, i, catalog) => i === 0 || catalog[i - 1].year <= book.year));
+    // Attempt to generate a catalog with a negative size.
     assert.throws(() => nearlySorted(-1, 0), RangeError);
     for (const changes of [-1, 1.5, NaN, Infinity]) {
+        // Attempt to generate a catalog with the current invalid change count.
         assert.throws(() => nearlySorted(0, changes), RangeError);
     }
 });

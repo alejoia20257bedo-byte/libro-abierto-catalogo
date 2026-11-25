@@ -1,7 +1,10 @@
+// Return an ISBN-ordered copy for binary search.
 function sortBooksByISBN(books) {
+    // Compare ISBN strings in ascending order.
     return [...books].sort((a, b) => a.isbn.localeCompare(b.isbn));
 }
 
+// Find an ISBN by iterative binary search and optionally report each step.
 function searchByISBN(sortedBooks, isbn, onStep) {
     let start = 0;
     let end = sortedBooks.length - 1;
@@ -26,6 +29,7 @@ function searchByISBN(sortedBooks, isbn, onStep) {
     return { book: null, comparisons };
 }
 
+// Find an ISBN by recursively narrowing the interval and count the comparisons.
 function searchByISBNRecursive(sortedBooks, isbn, start = 0, end = sortedBooks.length - 1) {
     if (start > end) {
         return { book: null, comparisons: 0 };
@@ -44,6 +48,7 @@ function searchByISBNRecursive(sortedBooks, isbn, start = 0, end = sortedBooks.l
     return { book: result.book, comparisons: result.comparisons + 1 };
 }
 
+// Find the leftmost matching ISBN and count the binary-search comparisons.
 function findFirstISBN(sortedBooks, isbn) {
     let start = 0;
     let end = sortedBooks.length - 1;
@@ -67,10 +72,12 @@ function findFirstISBN(sortedBooks, isbn) {
     return { position, comparisons };
 }
 
+// Return the index of the first copy, or -1 if the ISBN is absent.
 function primeraPosicionIsbn(sortedBooks, isbn) {
     return findFirstISBN(sortedBooks, isbn).position;
 }
 
+// Collect consecutive copies of an ISBN and report the search and scan costs.
 function searchISBNCopies(sortedBooks, isbn) {
     const { position, comparisons: binaryComparisons } = findFirstISBN(sortedBooks, isbn);
     const books = [];

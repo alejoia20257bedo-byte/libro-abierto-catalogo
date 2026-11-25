@@ -1,7 +1,9 @@
+// Normalize case and spacing so equivalent queries match.
 function normalizeSearchText(text) {
     return text.trim().replace(/\s+/g, " ").toLowerCase();
 }
 
+// Find the first exact title match and count the books examined.
 function searchByTitle(books, title) {
     let comparisons = 0;
     const normalizedSearch = normalizeSearchText(title);
@@ -15,6 +17,7 @@ function searchByTitle(books, title) {
     return { book: null, comparisons };
 }
 
+// Collect all exact author matches and count the books examined.
 function searchByAuthor(books, author) {
     const matchingBooks = [];
     let comparisons = 0;
@@ -29,6 +32,7 @@ function searchByAuthor(books, author) {
     return { books: matchingBooks, comparisons };
 }
 
+// Collect titles containing the query and count the books examined.
 function searchByWord(books, word) {
     const matchingBooks = [];
     let comparisons = 0;

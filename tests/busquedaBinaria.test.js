@@ -7,10 +7,12 @@ const {
     primeraPosicionIsbn, firstISBNPosition, buscarCopiasPorISBN
 } = require("../src/busquedaBinaria");
 
+// Verify that sorting returns an ordered copy and preserves the input.
 test("ordena una copia por ISBN y conserva el orden original", () => {
     const books = Object.freeze([...sampleBooks]);
     const sorted = ordenarPorISBN(books);
     assert.notEqual(sorted, books);
+    // Build the expected sorted sequence from the original sample positions.
     assert.deepEqual(sorted, [4, 2, 6, 0, 3, 7, 1, 5].map(index => books[index]));
     assert.equal(ordenarPorISBN, sortBooksByISBN);
     assert.equal(buscarPorISBN, searchByISBN);
@@ -18,6 +20,7 @@ test("ordena una copia por ISBN y conserva el orden original", () => {
     assert.equal(buscarPorISBNRecursiva, searchByISBNRecursive);
 });
 
+// Check that both binary searches agree on each sample ISBN and its comparison count.
 test("ambas búsquedas encuentran los ocho ISBN con el mismo conteo", () => {
     const sorted = ordenarPorISBN(sampleBooks);
     const expectedCounts = [1, 3, 2, 3, 3, 4, 3, 2];
@@ -30,6 +33,7 @@ test("ambas búsquedas encuentran los ocho ISBN con el mismo conteo", () => {
     }
 });
 
+// Check both binary searches for missing ISBNs and empty catalogs.
 test("ambas búsquedas devuelven null para ISBN ausentes y catálogos vacíos", () => {
     const sorted = ordenarPorISBN(sampleBooks);
     for (const [isbn, comparisons] of [
@@ -50,6 +54,7 @@ test("ambas búsquedas devuelven null para ISBN ausentes y catálogos vacíos", 
     });
 });
 
+// Demonstrate why binary search requires ISBN-ordered input.
 test("la muestra sin ordenar puede ocultar un ISBN existente", () => {
     const book = sampleBooks[4];
     const sorted = ordenarPorISBN(sampleBooks);
@@ -59,7 +64,9 @@ test("la muestra sin ordenar puede ocultar un ISBN existente", () => {
     }
 });
 
+// Verify that a copy search finds the first match and counts the comparison after the group.
 test("busca la primera copia y cuenta también la comparación que cierra el grupo", () => {
+    // Wrap each fixture ISBN in a book record.
     const books = ["1", "2", "2", "2", "3"].map(isbn => ({ isbn }));
     assert.equal(firstISBNPosition, primeraPosicionIsbn);
     assert.equal(primeraPosicionIsbn(books, "2"), 1);
@@ -72,7 +79,9 @@ test("busca la primera copia y cuenta también la comparación que cierra el gru
     assert.equal(buscarCopiasPorISBN(books, "3").scanComparisons, 0);
 });
 
+// Verify copy counts at the end of the catalog and comparison counts for missing ISBNs.
 test("cuenta copias hasta el final y cubre ISBN ausentes y catálogos vacíos", () => {
+    // Create three separate copies with the same ISBN.
     const books = Array.from({ length: 3 }, () => ({ isbn: "2" }));
     assert.deepEqual(buscarCopiasPorISBN(books, "2"), {
         position: 0, books, count: 3,

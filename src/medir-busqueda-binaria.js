@@ -2,6 +2,7 @@ const assert = require("node:assert/strict");
 const sampleBooks = require("./muestra");
 const { ordenarPorISBN, buscarPorISBN, buscarPorISBNRecursiva } = require("./busquedaBinaria");
 
+// Find the first matching ISBN by scanning and count the comparisons for the baseline.
 function searchLinearlyByISBN(books, isbn) {
     let comparisons = 0;
     for (const book of books) {
@@ -16,6 +17,7 @@ function searchLinearlyByISBN(books, isbn) {
 const sortedSample = ordenarPorISBN(sampleBooks);
 for (const isbn of [sampleBooks[3].isbn, "9789999999999"]) {
     const steps = [];
+    // Record each binary-search step for the trace.
     const result = buscarPorISBN(sortedSample, isbn, step => steps.push(step));
     console.log(`ISBN ${isbn} (${result.book?.title ?? "ausente"})`);
     console.table(steps);
@@ -28,7 +30,7 @@ console.log("Ordenada", buscarPorISBN(sortedSample, unsortedISBN));
 
 const measurements = [];
 for (const size of [1000, 10000, 1000000]) {
-    // Fixed-width consecutive identifiers are unique and already sorted.
+    // Generate one unique, fixed-width ISBN per position in ascending order.
     const books = Array.from({ length: size }, (_, index) => ({
         isbn: String(9780000000000 + index)
     }));
