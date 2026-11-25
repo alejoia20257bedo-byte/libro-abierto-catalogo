@@ -4,9 +4,7 @@ function byYear(a, b) {
     return a.year - b.year
 }
 
-// What is the difference between bubble sort and the default sort method?, does it start sorting from the 0 index and the biggest value?
 // Bubble Sort works by comparing neighboring elements and swapping them whenever they're in the wrong order.
-
 function bubbleSort(array, compare) {
     let copy = [...array]
     let comparisons = 0
@@ -53,9 +51,66 @@ function bubbleSortOptimized(array, compare) {
     return { sortedArray: copy, comparisons, swaps };
 }
 
+function selectionSort(array, compare) {
+    let copy = [...array]
+    let comparisons = 0
+    let swaps = 0
+    for (let i = 0; i < copy.length - 1; i++) {
+        let minIndex = i
+        for (let j = i + 1; j < copy.length; j++) {
+            comparisons++
+            if (compare(copy[j], copy[minIndex]) < 0) {
+                minIndex = j
+            }
+        }
+        if (minIndex !== i) {
+            [copy[i], copy[minIndex]] = [copy[minIndex], copy[i]]
+            swaps++
+        }
+    }
+    return {
+        sortedArray: copy,
+        comparisons,
+        swaps
+    }
+}
+
+function insertionSort(array, compare) {
+    const copy = [...array];
+    let comparisons = 0;
+    let shifts = 0;
+    let insertions = 0;
+    for (let i = 1; i < copy.length; i++) {
+        const key = copy[i];
+        let j = i - 1;
+        while (j >= 0) {
+            comparisons++;
+            if (compare(copy[j], key) <= 0) {
+                break;
+            }
+            copy[j + 1] = copy[j];
+            shifts++;
+            j--;
+        }
+        if (j + 1 !== i) {
+            copy[j + 1] = key;
+            insertions++;
+        }
+    }
+    return {
+        sortedArray: copy,
+        comparisons,
+        swaps: 0,
+        shifts,
+        insertions
+    };
+}
+
 module.exports = {
     byYear,
     porAnio: byYear,
     bubbleSort,
-    bubbleSortOptimized
+    bubbleSortOptimized,
+    selectionSort,
+    insertionSort
 };

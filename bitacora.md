@@ -189,3 +189,59 @@ For reversed or heavily disordered data, the algorithm may still require a quadr
 Bubble Sort is simple to implement and understand, but its quadratic worst-case complexity makes it inefficient for large catalogs.
 
 The early-exit optimization improves performance substantially when the data is already sorted or nearly sorted, without changing the final sorting result.
+
+## MiniReto 6 — Selection Sort e Insertion Sort
+
+### Trazas por año
+
+Entrada de ambos algoritmos: `[2006, 1967, 2004, 1924, 1999]`.
+
+Selection Sort busca el mínimo de la parte pendiente y lo coloca al inicio de esa parte.
+
+| Pasada | Mínimo | Arreglo al terminar | Comparaciones | Intercambios |
+|---:|---:|---|---:|---:|
+| 1 | 1924 | `[1924, 1967, 2004, 2006, 1999]` | 4 | 1 |
+| 2 | 1967 | `[1924, 1967, 2004, 2006, 1999]` | 3 | 0 |
+| 3 | 1999 | `[1924, 1967, 1999, 2006, 2004]` | 2 | 1 |
+| 4 | 2004 | `[1924, 1967, 1999, 2004, 2006]` | 1 | 1 |
+| **Total** | | | **10** | **3** |
+
+Insertion Sort toma el siguiente año y desplaza a la derecha los años mayores antes de insertarlo en el prefijo ordenado.
+
+| Pasada | Año insertado | Arreglo al terminar | Comparaciones | Desplazamientos | Reinserciones |
+|---:|---:|---|---:|---:|---:|
+| 1 | 1967 | `[1967, 2006, 2004, 1924, 1999]` | 1 | 1 | 1 |
+| 2 | 2004 | `[1967, 2004, 2006, 1924, 1999]` | 2 | 1 | 1 |
+| 3 | 1924 | `[1924, 1967, 2004, 2006, 1999]` | 3 | 3 | 1 |
+| 4 | 1999 | `[1924, 1967, 1999, 2004, 2006]` | 3 | 2 | 1 |
+| **Total** | | | **9** | **7** | **4** |
+
+### Resultados con 2 000 libros
+
+```sh
+node src/medirOrdenamientoMiniReto6.js
+```
+
+Los cuatro estados usan los mismos libros generados con semilla 6. El orden es ascendente por año y, en los empates, por ISBN. Para el estado casi ordenado se intercambiaron cinco pares adyacentes disjuntos cerca del final. Las 12 ejecuciones devolvieron la secuencia completa esperada.
+
+Cada llamada al comparador cuenta una vez. Cada intercambio suma dos escrituras en el arreglo. Cada desplazamiento y cada reinserción suman una. La copia inicial queda fuera de las mediciones. Inserción cuenta una reinserción cuando la clave cambia de posición.
+
+| Estado | Algoritmo | Comparaciones | Intercambios | Desplazamientos | Reinserciones | Escrituras |
+|---|---|---:|---:|---:|---:|---:|
+| Aleatorio | Burbuja optimizada | 1 997 109 | 1 007 209 | 0 | 0 | 2 014 418 |
+| Aleatorio | Selección | 1 999 000 | 1 989 | 0 | 0 | 3 978 |
+| Aleatorio | Inserción | 1 009 204 | 0 | 1 007 209 | 1 991 | 1 009 200 |
+| Ordenado | Burbuja optimizada | 1 999 | 0 | 0 | 0 | 0 |
+| Ordenado | Selección | 1 999 000 | 0 | 0 | 0 | 0 |
+| Ordenado | Inserción | 1 999 | 0 | 0 | 0 | 0 |
+| Invertido | Burbuja optimizada | 1 999 000 | 1 999 000 | 0 | 0 | 3 998 000 |
+| Invertido | Selección | 1 999 000 | 1 000 | 0 | 0 | 2 000 |
+| Invertido | Inserción | 1 999 000 | 0 | 1 999 000 | 1 999 | 2 000 999 |
+| Casi ordenado | Burbuja optimizada | 3 997 | 5 | 0 | 0 | 10 |
+| Casi ordenado | Selección | 1 999 000 | 5 | 0 | 0 | 10 |
+| Casi ordenado | Inserción | 2 004 | 0 | 5 | 5 | 10 |
+
+- **¿Cuál hizo menos intercambios?** Inserción hizo cero porque mueve elementos mediante desplazamientos y reinserciones. Entre los algoritmos que intercambian posiciones, selección hizo menos en los estados aleatorio e invertido y empató con burbuja en los otros dos. Selección realiza como máximo un intercambio por pasada y registró el menor número de escrituras en los estados aleatorio e invertido.
+- **¿Cuál fue más eficiente con el catálogo casi ordenado?** Inserción hizo menos comparaciones. Los tres algoritmos hicieron diez escrituras. Inserción recorre el prefijo hacia atrás solo hasta ubicar cada clave. Cada inversión añade un desplazamiento.
+- **¿Por qué selección siempre hizo 1 999 000 comparaciones?** Examina todas las posiciones pendientes para hallar el mínimo en cada pasada. La suma es `(n - 1) + (n - 2) + … + 1 = n(n - 1)/2` en cualquier orden inicial para un tamaño fijo.
+- **¿Por qué los tres tienen peor caso O(n²)?** En orden invertido, burbuja optimizada intercambia en cada pasada y recorre tramos de longitud decreciente. Inserción recorre todo el prefijo para cada clave, con longitudes de 1 a `n - 1`. Selección siempre recorre el resto del arreglo. En los tres casos la suma de comparaciones crece cuadráticamente.

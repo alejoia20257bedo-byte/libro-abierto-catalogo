@@ -78,3 +78,15 @@ node --test
 ```
 
 Consulta la [bitácora](bitacora.md) para ver las decisiones sobre los ISBN y las consultas.
+
+## Comparar algoritmos de ordenamiento
+
+```sh
+node src/medirOrdenamientoMiniReto6.js
+```
+
+El MiniReto 6 compara burbuja optimizada, selección e inserción sobre el mismo catálogo reproducible de 2 000 libros en cuatro estados. El año determina el orden principal y el ISBN desempata. El script comprueba que los tres algoritmos devuelven la misma secuencia de libros y muestra comparaciones, intercambios, desplazamientos, reinserciones y escrituras. Las trazas y los resultados están en la [bitácora](bitacora.md#minireto-6--selection-sort-e-insertion-sort).
+
+`nearlySorted(n, changes)`, disponible también como `casiOrdenado` en `src/generador.js`, genera un catálogo y crea hasta `changes` inversiones intercambiando pares adyacentes disjuntos de años distintos al final del arreglo. Si hay menos pares disponibles, usa los que encuentra.
+
+Para ejecutar la comparación de las dos variantes de burbuja del MiniReto 5, usa `node src/medirOrdenamiento.js`.
