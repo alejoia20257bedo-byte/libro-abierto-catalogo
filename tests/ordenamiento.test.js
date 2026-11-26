@@ -1,7 +1,36 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { byYear, bubbleSortOptimized, selectionSort, insertionSort } = require("../src/ordenamiento");
+const {
+    byYear, porAnio, bubbleSortOptimized, selectionSort, insertionSort,
+    byAuthorAndTitle, porAutorYTitulo, byLoansDescending, porPrestamosDesc,
+    reverseComparator, invertir
+} = require("../src/ordenamiento");
 const { nearlySorted, casiOrdenado, displaceLateBooks } = require("../src/generador");
+
+test("ordena por autor y título en español y expone los alias de los comparadores", () => {
+    assert.equal(porAutorYTitulo, byAuthorAndTitle);
+    assert.equal(porPrestamosDesc, byLoansDescending);
+    assert.equal(invertir, reverseComparator);
+
+    const first = { author: "Álvaro", title: "Zorro" };
+    const second = { author: "Berta", title: "Abeja" };
+    assert.ok(byAuthorAndTitle(first, second) < 0);
+    assert.ok(byAuthorAndTitle(first, { author: "alvaro", title: "Árbol" }) > 0);
+    assert.equal(byAuthorAndTitle(first, { author: "alvaro", title: "zorro" }), 0);
+});
+
+test("ordena préstamos y permite invertir comparadores sin cambiar sus empates", () => {
+    const older = { year: 1995, loans: 20 };
+    const newer = { year: 2009, loans: 5 };
+    const books = [older, newer];
+
+    assert.equal(byLoansDescending(older, newer), -15);
+    assert.deepEqual(insertionSort(books, byLoansDescending).sortedArray, [older, newer]);
+    assert.deepEqual(insertionSort(books, invertir(porAnio)).sortedArray, [newer, older]);
+    assert.deepEqual(insertionSort(books, reverseComparator(byLoansDescending)).sortedArray, [newer, older]);
+    assert.equal(reverseComparator(byLoansDescending)(older, older), 0);
+    assert.equal(reverseComparator(reverseComparator(byLoansDescending))(older, newer), -15);
+});
 
 // Check each algorithm's comparison and movement counts against the hand trace.
 test("cuenta llamadas al comparador y movimientos de la traza sin mutar la entrada", () => {

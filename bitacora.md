@@ -245,3 +245,53 @@ Cada llamada al comparador cuenta una vez. Cada intercambio suma dos escrituras 
 - **¿Cuál fue más eficiente con el catálogo casi ordenado?** Inserción hizo menos comparaciones. Los tres algoritmos hicieron diez escrituras. Inserción recorre el prefijo hacia atrás solo hasta ubicar cada clave. Cada inversión añade un desplazamiento.
 - **¿Por qué selección siempre hizo 1 999 000 comparaciones?** Examina todas las posiciones pendientes para hallar el mínimo en cada pasada. La suma es `(n - 1) + (n - 2) + … + 1 = n(n - 1)/2` en cualquier orden inicial para un tamaño fijo.
 - **¿Por qué los tres tienen peor caso O(n²)?** En orden invertido, burbuja optimizada intercambia en cada pasada y recorre tramos de longitud decreciente. Inserción recorre todo el prefijo para cada clave, con longitudes de 1 a `n - 1`. Selección siempre recorre el resto del arreglo. En los tres casos la suma de comparaciones crece cuadráticamente.
+
+## MiniReto 7 — Orden por autor y título
+
+La muestra empieza en este orden: Delirio, Cobro de sangre, Dulce compañía, Buda Blues y La novia oscura. Ejecuta `node src/probarEstabilidad.js` para reproducir los resultados. Cada intercambio suma dos escrituras. Cada desplazamiento o reinserción suma una.
+
+### Una ordenación por autor y título
+
+`byAuthorAndTitle` (`porAutorYTitulo`) ordena primero por autor y usa el título para desempatar. Los tres algoritmos devuelven Delirio → Dulce compañía → La novia oscura (Laura Restrepo) → Buda Blues → Cobro de sangre (Mario Mendoza).
+
+| Algoritmo | Comparaciones | Intercambios | Desplazamientos | Reinserciones | Escrituras |
+|---|---:|---:|---:|---:|---:|
+| Burbuja optimizada | 9 | 4 | 0 | 0 | 8 |
+| Selección | 10 | 2 | 0 | 0 | 4 |
+| Inserción | 8 | 0 | 4 | 3 | 7 |
+
+### Dos ordenaciones sucesivas
+
+En la primera etapa, los tres algoritmos obtienen Buda Blues → Cobro de sangre → Delirio → Dulce compañía → La novia oscura. En la segunda etapa, el comparador solo mira el autor. Los tres colocan los títulos de Laura Restrepo al principio en el mismo orden: Delirio → Dulce compañía → La novia oscura.
+
+| Algoritmo | Comparaciones por título | Escrituras por título | Comparaciones por autor | Escrituras por autor | Orden final de los títulos de Mario Mendoza |
+|---|---:|---:|---:|---:|---|
+| Burbuja optimizada | 10 | 8 | 9 | 12 | Buda Blues → Cobro de sangre |
+| Selección | 10 | 4 | 10 | 6 | Cobro de sangre → Buda Blues |
+| Inserción | 6 | 6 | 9 | 9 | Buda Blues → Cobro de sangre |
+
+Un ordenamiento es estable si conserva el orden relativo de los elementos que el comparador considera iguales. Burbuja optimizada intercambia vecinos únicamente si están fuera de orden e inserción se detiene ante un empate. Ambas conservan el orden por título dentro de cada autor. En la biblioteca, si una copia de Delirio de la sede Centro aparece antes que una copia de la sede Norte, un ordenamiento estable por autor y título mantiene Centro antes de Norte.
+
+### Traza de selección al ordenar por autor
+
+En selección, la primera pasada por autor empieza con Buda Blues como mínimo provisional.
+
+| Comparación del candidato con el mínimo | Signo | Mínimo después de comparar |
+|---|---:|---|
+| Cobro de sangre con Buda Blues | 0 | Buda Blues |
+| Delirio con Buda Blues | −1 | Delirio |
+| Dulce compañía con Delirio | 0 | Delirio |
+| La novia oscura con Delirio | 0 | Delirio |
+
+Al cerrar la primera pasada, selección intercambia Delirio con Buda Blues. Queda Delirio, Cobro de sangre, Buda Blues, Dulce compañía y La novia oscura. Ese intercambio invierte el orden de los dos libros de Mario Mendoza aunque sus autores comparen como iguales. Las pasadas 2 y 3 colocan Dulce compañía y La novia oscura, respectivamente. La pasada 4 compara Buda Blues con Cobro de sangre, obtiene 0 y mantiene el orden invertido.
+
+### Comparadores reutilizables
+
+`byLoansDescending` (`porPrestamosDesc`) ordena de más a menos préstamos. `reverseComparator` (`invertir`) devuelve un comparador que invoca el original con los argumentos intercambiados.
+
+```js
+const { insertionSort, invertir, porAnio } = require("./src/ordenamiento");
+const { sortedArray } = insertionSort(books, invertir(porAnio));
+```
+
+Con la misma muestra, el resultado es Buda Blues (2009) → Delirio (2004) → Cobro de sangre (2004) → La novia oscura (1999) → Dulce compañía (1995). Inserción conserva el orden inicial de los dos libros de 2004.

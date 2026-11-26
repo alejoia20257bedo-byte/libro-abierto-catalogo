@@ -90,3 +90,11 @@ El MiniReto 6 compara burbuja optimizada, selección e inserción sobre el mismo
 `nearlySorted(n, changes)`, disponible también como `casiOrdenado` en `src/generador.js`, genera un catálogo y crea hasta `changes` inversiones intercambiando pares adyacentes disjuntos de años distintos al final del arreglo. Si hay menos pares disponibles, usa los que encuentra.
 
 Para ejecutar la comparación de las dos variantes de burbuja del MiniReto 5, usa `node src/medirOrdenamiento.js`.
+
+## Reproducir el MiniReto 7
+
+```sh
+node src/probarEstabilidad.js
+```
+
+El script compara una ordenación por autor y título con dos ordenaciones sucesivas, primero por título y luego por autor. También muestra la traza de selección y el resultado de `invertir(porAnio)`. Los resultados están en la [bitácora](bitacora.md#minireto-7--orden-por-autor-y-título).

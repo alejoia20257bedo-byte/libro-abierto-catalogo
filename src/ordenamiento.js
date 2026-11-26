@@ -109,9 +109,38 @@ function insertionSort(array, compare) {
     };
 }
 
+// Compare authors first, then titles when authors compare as equal.
+function byAuthorAndTitle(bookA, bookB) {
+    const authorsComparison = bookA.author.localeCompare(bookB.author, "es", {
+        sensitivity: "base"
+    });
+    if (authorsComparison !== 0) {
+        return authorsComparison;
+    }
+    return bookA.title.localeCompare(bookB.title, "es", {
+        sensitivity: "base"
+    });
+}
+
+// Compare books from most to fewest loans.
+function byLoansDescending(bookA, bookB) {
+    return bookB.loans - bookA.loans;
+}
+
+// Reverse a comparator's order by swapping its arguments.
+function reverseComparator(compare) {
+    return (a, b) => compare(b, a);
+}
+
 module.exports = {
     byYear,
     porAnio: byYear,
+    byAuthorAndTitle,
+    porAutorYTitulo: byAuthorAndTitle,
+    byLoansDescending,
+    porPrestamosDesc: byLoansDescending,
+    reverseComparator,
+    invertir: reverseComparator,
     bubbleSort,
     bubbleSortOptimized,
     selectionSort,

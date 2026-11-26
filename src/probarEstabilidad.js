@@ -1,0 +1,71 @@
+#!/usr/bin/env node
+const assert = require("node:assert/strict");
+const {
+    byAuthorAndTitle, bubbleSortOptimized, selectionSort, insertionSort, invertir, porAnio
+} = require("./ordenamiento");
+
+const books = [
+    { author: "Laura Restrepo", title: "Delirio", year: 2004 },
+    { author: "Mario Mendoza", title: "Cobro de sangre", year: 2004 },
+    { author: "Laura Restrepo", title: "Dulce compañía", year: 1995 },
+    { author: "Mario Mendoza", title: "Buda Blues", year: 2009 },
+    { author: "Laura Restrepo", title: "La novia oscura", year: 1999 }
+];
+
+const [delirio, cobro, dulce, buda, novia] = books;
+const expectedByAuthorAndTitle = [delirio, dulce, novia, buda, cobro];
+const expectedByTitle = [buda, cobro, delirio, dulce, novia];
+const expectedSelectionByAuthor = [delirio, dulce, novia, cobro, buda];
+const algorithms = { bubbleSortOptimized, selectionSort, insertionSort };
+const selectionTrace = [];
+const results = [];
+
+// Record the resulting title order and movement counters for each sort.
+function recordResult(step, algorithm, { sortedArray, comparisons, swaps, shifts = 0, insertions = 0 }) {
+    results.push({
+        step,
+        algorithm,
+        order: sortedArray.map(book => book.title).join(" → "),
+        comparisons,
+        swaps,
+        shifts,
+        insertions,
+        writes: 2 * swaps + shifts + insertions
+    });
+}
+
+for (const [algorithm, sort] of Object.entries(algorithms)) {
+    const combined = sort(books, byAuthorAndTitle);
+    assert.deepStrictEqual(combined.sortedArray, expectedByAuthorAndTitle, algorithm);
+    recordResult("Autor y título", algorithm, combined);
+
+    const byTitle = sort(books, (a, b) => a.title.localeCompare(b.title, "es", { sensitivity: "base" }));
+    assert.deepStrictEqual(byTitle.sortedArray, expectedByTitle, algorithm);
+    recordResult("1. Título", algorithm, byTitle);
+
+    const byAuthor = sort(byTitle.sortedArray, (a, b) => {
+        const comparison = a.author.localeCompare(b.author, "es", { sensitivity: "base" });
+        if (sort === selectionSort) {
+            selectionTrace.push(`${a.title} vs. ${b.title}: ${Math.sign(comparison)}`);
+        }
+        return comparison;
+    });
+    const expectedByAuthor = sort === selectionSort ? expectedSelectionByAuthor : expectedByAuthorAndTitle;
+    assert.deepStrictEqual(byAuthor.sortedArray, expectedByAuthor, algorithm);
+    recordResult("2. Autor", algorithm, byAuthor);
+}
+
+console.table(results);
+console.log("Traza de Selection Sort en el segundo paso (candidato vs. mínimo):");
+let firstComparison = 0;
+for (let pass = 1; pass < books.length; pass++) {
+    const nextComparison = firstComparison + books.length - pass;
+    console.log(`Pasada ${pass}: ${selectionTrace.slice(firstComparison, nextComparison).join(" | ")}`);
+    firstComparison = nextComparison;
+}
+console.log("En la primera pasada, Delirio se intercambia con Buda Blues y lo deja detrás de Cobro de sangre.");
+
+const newestFirst = insertionSort(books, invertir(porAnio)).sortedArray;
+assert.deepStrictEqual(newestFirst, [buda, delirio, cobro, novia, dulce]);
+console.log("De más reciente a más antiguo con invertir(porAnio)");
+console.table(newestFirst.map(({ year, title }) => ({ year, title })));
