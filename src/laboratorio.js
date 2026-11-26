@@ -62,10 +62,12 @@ function measure(sort, books, expected) {
         const { sortedArray } = result;
         valid = sortedArray.length === expected.length
             && isSorted(sortedArray)
+            // Match each returned book to the reference at the same position.
             && sortedArray.every((book, index) => book === expected[index])
             && valid;
     }
     failed ||= !valid;
+    // Sort timing samples numerically so the middle value is the median.
     times.sort((a, b) => a - b);
     return { ...result, milliseconds: times[Math.floor(repetitions / 2)], valid };
 }
@@ -73,6 +75,7 @@ function measure(sort, books, expected) {
 // Measure the native reference once per scenario and show it beside each algorithm.
 function measureScenario(books, scenario, expected) {
     const reference = measure(nativeSort, books, expected);
+    // Build one result row per algorithm using the shared native timing.
     return Object.entries(algorithms).map(([algorithm, sort]) => {
         const result = measure(sort, books, expected);
         return {

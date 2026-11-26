@@ -7,6 +7,7 @@ const {
 } = require("../src/ordenamiento");
 const { nearlySorted, casiOrdenado, displaceLateBooks } = require("../src/generador");
 
+// Verify Spanish collation, author precedence, and the comparator aliases.
 test("ordena por autor y título en español y expone los alias de los comparadores", () => {
     assert.equal(porAutorYTitulo, byAuthorAndTitle);
     assert.equal(porPrestamosDesc, byLoansDescending);
@@ -19,6 +20,7 @@ test("ordena por autor y título en español y expone los alias de los comparado
     assert.equal(byAuthorAndTitle(first, { author: "alvaro", title: "zorro" }), 0);
 });
 
+// Verify loan order, comparator reversal, and preservation of ties.
 test("ordena préstamos y permite invertir comparadores sin cambiar sus empates", () => {
     const older = { year: 1995, loans: 20 };
     const newer = { year: 2009, loans: 5 };

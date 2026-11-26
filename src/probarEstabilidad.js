@@ -25,6 +25,7 @@ function recordResult(step, algorithm, { sortedArray, comparisons, swaps, shifts
     results.push({
         step,
         algorithm,
+        // Format the ordered titles as one table cell.
         order: sortedArray.map(book => book.title).join(" → "),
         comparisons,
         swaps,
@@ -39,10 +40,12 @@ for (const [algorithm, sort] of Object.entries(algorithms)) {
     assert.deepStrictEqual(combined.sortedArray, expectedByAuthorAndTitle, algorithm);
     recordResult("Autor y título", algorithm, combined);
 
+    // Compare titles alone to establish the order that stable sorts should preserve.
     const byTitle = sort(books, (a, b) => a.title.localeCompare(b.title, "es", { sensitivity: "base" }));
     assert.deepStrictEqual(byTitle.sortedArray, expectedByTitle, algorithm);
     recordResult("1. Título", algorithm, byTitle);
 
+    // Compare authors alone and record Selection Sort's comparisons for the trace.
     const byAuthor = sort(byTitle.sortedArray, (a, b) => {
         const comparison = a.author.localeCompare(b.author, "es", { sensitivity: "base" });
         if (sort === selectionSort) {
@@ -68,4 +71,5 @@ console.log("En la primera pasada, Delirio se intercambia con Buda Blues y lo de
 const newestFirst = insertionSort(books, invertir(porAnio)).sortedArray;
 assert.deepStrictEqual(newestFirst, [buda, delirio, cobro, novia, dulce]);
 console.log("De más reciente a más antiguo con invertir(porAnio)");
+// Display only publication years and titles for the newest-first example.
 console.table(newestFirst.map(({ year, title }) => ({ year, title })));
