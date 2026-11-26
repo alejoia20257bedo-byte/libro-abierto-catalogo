@@ -1,8 +1,8 @@
 # Libro Abierto — Catálogo
 
-Libro Abierto v0.1 es un catálogo sintético en JavaScript que permite buscar libros por título exacto, autor exacto, subcadena del título o ISBN. Requiere Node.js 20 o posterior y funciona sin dependencias externas.
+Libro Abierto v0.2 es un catálogo sintético en JavaScript con búsquedas por título exacto, autor exacto, subcadena del título o ISBN y un laboratorio de ordenamiento. Requiere Node.js 20 o posterior y funciona sin dependencias externas.
 
-## Ejecutar el catálogo v0.1
+## Ejecutar el catálogo
 
 ```sh
 node src/catalogo.js
@@ -80,6 +80,16 @@ node --test
 Consulta la [bitácora](bitacora.md) para ver las decisiones sobre los ISBN y las consultas.
 
 ## Comparar algoritmos de ordenamiento
+
+En `src/ordenamiento.js` están Burbuja (simple y optimizada), Selección e Inserción. Se pueden combinar con los comparadores por año (`byYear`), autor y título (`byAuthorAndTitle`) y préstamos descendentes (`byLoansDescending`). `reverseComparator` invierte el orden de cualquier comparador.
+
+```sh
+node src/laboratorio.js
+```
+
+El laboratorio de v0.2 ejecuta Burbuja optimizada, Selección e Inserción con 500, 1.000, 2.000 y 4.000 libros, en orden aleatorio, ordenado, invertido y casi ordenado. Muestra comparaciones, intercambios, desplazamientos y la mediana de tiempo junto con `Array.prototype.sort`. Verifica todos los resultados y señala cualquier error con `FALLA`. También mide casos de 20 y 10.000 libros para las recomendaciones de la [bitácora](bitacora.md#minireto-8--laboratorio-de-ordenamiento-v02).
+
+### Experimentos anteriores
 
 ```sh
 node src/medirOrdenamientoMiniReto6.js

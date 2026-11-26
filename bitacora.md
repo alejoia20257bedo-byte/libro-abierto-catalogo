@@ -295,3 +295,36 @@ const { sortedArray } = insertionSort(books, invertir(porAnio));
 ```
 
 Con la misma muestra, el resultado es Buda Blues (2009) → Delirio (2004) → Cobro de sangre (2004) → La novia oscura (1999) → Dulce compañía (1995). Inserción conserva el orden inicial de los dos libros de 2004.
+
+## MiniReto 8 — Laboratorio de ordenamiento v0.2
+
+Ejecuté `node src/laboratorio.js` con Node.js v24.22.3 en macOS arm64. Para cada tamaño, los tres algoritmos y `Array.prototype.sort` reciben los mismos libros generados con semilla 6 y usan el mismo comparador por año con desempate por ISBN. El estado casi ordenado conserva el patrón del MiniReto 6 de hasta cinco inversiones adyacentes cerca del final. Se mide la mediana de siete ejecuciones después de una de calentamiento. El tiempo incluye copiar y ordenar el arreglo. La generación y la verificación quedan fuera de la medición. Las 48 filas principales y las nueve adicionales dieron `OK`.
+
+### Efecto de duplicar el tamaño
+
+Medianas en milisegundos sobre el catálogo invertido. Los factores indican cuánto se multiplicó el tiempo en cada duplicación, de izquierda a derecha.
+
+| Algoritmo | 500 | 1.000 | 2.000 | 4.000 | Factores al duplicar |
+|---|---:|---:|---:|---:|---|
+| Burbuja optimizada | 0,4554 | 1,7961 | 7,0485 | 28,7190 | 3,94× · 3,92× · 4,07× |
+| Selección | 0,5590 | 2,4252 | 11,5476 | 48,6245 | 4,34× · 4,76× · 4,21× |
+| Inserción | 0,3405 | 1,3194 | 5,4755 | 22,0670 | 3,87× · 4,15× · 4,03× |
+| `Array.prototype.sort` | 0,0088 | 0,0174 | 0,0456 | 0,1504 | 1,98× · 2,62× · 3,30× |
+
+En orden invertido, cada algoritmo básico hizo 124.750, 499.500, 1.999.000 y 7.998.000 comparaciones. Son los valores de `n(n - 1) / 2`. Al pasar de `n` a `2n`, la razón de comparaciones es `2(2n - 1) / (n - 1)` y se acerca a cuatro. Los tiempos de los tres algoritmos básicos crecieron aproximadamente con ese factor, como se espera de O(n²) en este caso. Los tiempos dependen de la máquina y de la ejecución.
+
+El estado inicial cambia el costo. Con el catálogo casi ordenado, al pasar de 2.000 a 4.000 libros, Inserción pasó de 2.004 a 4.004 comparaciones y de 0,0273 a 0,0549 ms, con cinco desplazamientos en ambos tamaños. Burbuja optimizada pasó de 3.997 a 7.997 comparaciones. Selección siguió haciendo 1.999.000 y 7.998.000 comparaciones, porque busca el mínimo en todo el tramo pendiente en cada pasada.
+
+### Recomendaciones para la red
+
+Mediciones adicionales del mismo laboratorio. La entrada casi ordenada de 10.000 libros aproxima un catálogo con pocas inversiones locales. La entrada aleatoria de 20 libros aproxima una lista de exhibición recién seleccionada.
+
+| Libros y estado | Burbuja optimizada (ms) | Selección (ms) | Inserción (ms) | `sort` (ms) |
+|---|---:|---:|---:|---:|
+| 10.000, aleatorio | 632,7683 | 103,8455 | 70,7290 | 2,1563 |
+| 10.000, casi ordenado | 0,3593 | 107,6128 | 0,1987 | 0,2520 |
+| 20, aleatorio | 0,0039 | 0,0005 | 0,0026 | 0,0008 |
+
+- **Reordenamiento nocturno de 10.000 libros.** Usar `Array.prototype.sort` como opción de v0.2. Con datos aleatorios tardó 2,1563 ms frente a los 70,7290 ms del mejor algoritmo básico en ese escenario, Inserción. Incluso Inserción necesitó 25.242.955 comparaciones.
+- **Inserción diaria.** Usar Inserción cuando el catálogo conserva su orden y las llegadas requieren pocos desplazamientos. Con 10.000 libros casi ordenados hizo 10.004 comparaciones y cinco desplazamientos en 0,1987 ms. Si los libros nuevos se agregan al final y deben cruzar gran parte del catálogo, aumentan los desplazamientos. La medición representa inversiones locales.
+- **Listas de exhibición de 20 libros.** Usar Inserción para conservar el orden editorial cuando el criterio de exhibición deja empates. En la muestra requirió 114 comparaciones frente a 190 de Selección y tardó 0,0026 ms. Selección fue más rápida en esa corrida por 0,0021 ms. La diferencia absoluta es pequeña y el MiniReto 7 muestra cómo sus intercambios pueden alterar el orden de títulos empatados por autor.

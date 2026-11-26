@@ -1,0 +1,112 @@
+#!/usr/bin/env node
+const { performance } = require("node:perf_hooks");
+const { generarCatalogo, displaceLateBooks } = require("./generador");
+const { byYear, bubbleSortOptimized, selectionSort, insertionSort } = require("./ordenamiento");
+
+const algorithms = {
+    "Burbuja optimizada": bubbleSortOptimized,
+    Selección: selectionSort,
+    Inserción: insertionSort
+};
+const repetitions = 7;
+let failed = false;
+
+// Build the same reproducible scenarios as in MiniReto 6.
+function createScenarios(size) {
+    let seed = 6;
+    const books = generarCatalogo(size, {
+        // Advance the seeded random number generator.
+        random() {
+            seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+            return seed / 2 ** 32;
+        }
+    });
+    const sorted = [...books].sort(compareBooks);
+    return {
+        Aleatorio: books,
+        Ordenado: sorted,
+        Invertido: [...sorted].reverse(),
+        "Casi ordenado": displaceLateBooks(sorted, 5)
+    };
+}
+
+// Break year ties using the fixed-width numeric ISBN strings.
+function compareBooks(a, b) {
+    return byYear(a, b) || a.isbn.localeCompare(b.isbn, "en");
+}
+
+// Check adjacent pairs in the returned array.
+function isSorted(books) {
+    for (let i = 1; i < books.length; i++) {
+        if (compareBooks(books[i - 1], books[i]) > 0) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// Include the copy in the native timing, as the three algorithms also copy their input.
+function nativeSort(books, compare) {
+    return { sortedArray: [...books].sort(compare) };
+}
+
+// Warm up once and report the median of seven timings, verifying outside the timed interval.
+function measure(sort, books, expected) {
+    let result = sort(books, compareBooks);
+    const times = [];
+    let valid = true;
+    for (let i = 0; i < repetitions; i++) {
+        const start = performance.now();
+        result = sort(books, compareBooks);
+        times.push(performance.now() - start);
+        const { sortedArray } = result;
+        valid = sortedArray.length === expected.length
+            && isSorted(sortedArray)
+            && sortedArray.every((book, index) => book === expected[index])
+            && valid;
+    }
+    failed ||= !valid;
+    times.sort((a, b) => a - b);
+    return { ...result, milliseconds: times[Math.floor(repetitions / 2)], valid };
+}
+
+// Measure the native reference once per scenario and show it beside each algorithm.
+function measureScenario(books, scenario, expected) {
+    const reference = measure(nativeSort, books, expected);
+    return Object.entries(algorithms).map(([algorithm, sort]) => {
+        const result = measure(sort, books, expected);
+        return {
+            Libros: books.length,
+            Estado: scenario,
+            Algoritmo: algorithm,
+            Comparaciones: result.comparisons,
+            Intercambios: result.swaps,
+            Desplazamientos: result.shifts ?? 0,
+            "Tiempo (ms)": result.milliseconds.toFixed(4),
+            "sort (ms)": reference.milliseconds.toFixed(4),
+            Verificación: result.valid && reference.valid ? "OK" : "FALLA"
+        };
+    });
+}
+
+const rows = [];
+for (const size of [500, 1000, 2000, 4000]) {
+    const scenarios = createScenarios(size);
+    for (const [scenario, books] of Object.entries(scenarios)) {
+        rows.push(...measureScenario(books, scenario, scenarios.Ordenado));
+    }
+}
+console.table(rows);
+
+const display = createScenarios(20);
+const fullCatalog = createScenarios(10000);
+console.log("Mediciones adicionales para las recomendaciones");
+console.table([
+    ...measureScenario(display.Aleatorio, "Aleatorio", display.Ordenado),
+    ...measureScenario(fullCatalog.Aleatorio, "Aleatorio", fullCatalog.Ordenado),
+    ...measureScenario(fullCatalog["Casi ordenado"], "Casi ordenado", fullCatalog.Ordenado)
+]);
+
+if (failed) {
+    process.exitCode = 1;
+}
