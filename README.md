@@ -81,13 +81,15 @@ Consulta la [bitácora](bitacora.md) para ver las decisiones sobre los ISBN y la
 
 ## Comparar algoritmos de ordenamiento
 
-En `src/ordenamiento.js` están Burbuja (simple y optimizada), Selección e Inserción. Se pueden combinar con los comparadores por año (`byYear`), autor y título (`byAuthorAndTitle`) y préstamos descendentes (`byLoansDescending`). `reverseComparator` invierte el orden de cualquier comparador.
+En `src/ordenamiento.js` están Burbuja (simple y optimizada), Selección, Inserción y Merge Sort. Se pueden combinar con los comparadores por año (`byYear`), autor y título (`byAuthorAndTitle`) y préstamos descendentes (`byLoansDescending`). `reverseComparator` invierte el orden de cualquier comparador.
 
 ```sh
 node src/laboratorio.js
 ```
 
-El laboratorio de v0.2 ejecuta Burbuja optimizada, Selección e Inserción con 500, 1.000, 2.000 y 4.000 libros, en orden aleatorio, ordenado, invertido y casi ordenado. Muestra comparaciones, intercambios, desplazamientos y la mediana de tiempo junto con `Array.prototype.sort`. Verifica todos los resultados y señala cualquier error con `FALLA`. También mide casos de 20 y 10.000 libros para las recomendaciones de la [bitácora](bitacora.md#minireto-8--laboratorio-de-ordenamiento-v02).
+El laboratorio de v0.2 ejecuta Burbuja optimizada, Selección, Inserción y Merge Sort con 500, 1.000, 2.000 y 4.000 libros, en orden aleatorio, ordenado, invertido y casi ordenado. Muestra comparaciones, intercambios, desplazamientos y la mediana de tiempo junto con `Array.prototype.sort`. Verifica todos los resultados y señala cualquier error con `FALLA`. También compara el conteo de Merge Sort con `n × log₂(n)` para 1.000, 10.000 y 100.000 libros y mide casos de 20 y 10.000 libros para las recomendaciones de la [bitácora](bitacora.md#minireto-8--laboratorio-de-ordenamiento-v02).
+
+`mergeSort(array, compare)` devuelve una copia ordenada de forma estable. `measureMergeSort(array, compare)` devuelve esa copia en `sortedArray` junto con el número de llamadas al comparador en `comparisons`.
 
 ### Experimentos anteriores
 
@@ -101,10 +103,10 @@ El MiniReto 6 compara burbuja optimizada, selección e inserción sobre el mismo
 
 Para ejecutar la comparación de las dos variantes de burbuja del MiniReto 5, usa `node src/medirOrdenamiento.js`.
 
-## Reproducir el MiniReto 7
+## Reproducir el experimento de estabilidad
 
 ```sh
 node src/probarEstabilidad.js
 ```
 
-El script compara una ordenación por autor y título con dos ordenaciones sucesivas, primero por título y luego por autor. También muestra la traza de selección y el resultado de `invertir(porAnio)`. Los resultados están en la [bitácora](bitacora.md#minireto-7--orden-por-autor-y-título).
+El script incluye Merge Sort y compara una ordenación por autor y título con dos ordenaciones sucesivas, primero por título y luego por autor. También muestra la traza de selección y el resultado de `invertir(porAnio)`. Los resultados están en la [bitácora](bitacora.md#minireto-7--orden-por-autor-y-título).

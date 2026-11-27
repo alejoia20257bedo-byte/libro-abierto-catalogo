@@ -328,3 +328,60 @@ Mediciones adicionales del mismo laboratorio. La entrada casi ordenada de 10.000
 - **Reordenamiento nocturno de 10.000 libros.** Usar `Array.prototype.sort` como opción de v0.2. Con datos aleatorios tardó 2,1563 ms frente a los 70,7290 ms del mejor algoritmo básico en ese escenario, Inserción. Incluso Inserción necesitó 25.242.955 comparaciones.
 - **Inserción diaria.** Usar Inserción cuando el catálogo conserva su orden y las llegadas requieren pocos desplazamientos. Con 10.000 libros casi ordenados hizo 10.004 comparaciones y cinco desplazamientos en 0,1987 ms. Si los libros nuevos se agregan al final y deben cruzar gran parte del catálogo, aumentan los desplazamientos. La medición representa inversiones locales.
 - **Listas de exhibición de 20 libros.** Usar Inserción para conservar el orden editorial cuando el criterio de exhibición deja empates. En la muestra requirió 114 comparaciones frente a 190 de Selección y tardó 0,0026 ms. Selección fue más rápida en esa corrida por 0,0021 ms. La diferencia absoluta es pequeña y el MiniReto 7 muestra cómo sus intercambios pueden alterar el orden de títulos empatados por autor.
+
+### Merge Sort con comparador contado
+
+`mergeSort` divide el arreglo con `slice`, ordena ambas mitades recursivamente y las combina sin usar `sort`. Cuando el comparador devuelve cero, `merge` toma primero el elemento de la izquierda y conserva el orden relativo de los empates. `measureMergeSort` devuelve `{ sortedArray, comparisons }` e incrementa el contador una vez por llamada al comparador. Agregar la cola restante de una mitad no requiere comparaciones.
+
+#### Árbol de división y fusión
+
+Cada flecha muestra la fusión de los resultados de los dos hijos. El número entre paréntesis cuenta únicamente las comparaciones de ese nodo. Las hojas se devuelven con cero comparaciones.
+
+```text
+[2006,1967,2004,1924,1999,2007,1988,2002] → [1924,1967,1988,1999,2002,2004,2006,2007] (7)
+├── [2006,1967,2004,1924] → [1924,1967,2004,2006] (3)
+│   ├── [2006,1967] → [1967,2006] (1)
+│   │   ├── [2006]
+│   │   └── [1967]
+│   └── [2004,1924] → [1924,2004] (1)
+│       ├── [2004]
+│       └── [1924]
+└── [1999,2007,1988,2002] → [1988,1999,2002,2007] (3)
+    ├── [1999,2007] → [1999,2007] (1)
+    │   ├── [1999]
+    │   └── [2007]
+    └── [1988,2002] → [1988,2002] (1)
+        ├── [1988]
+        └── [2002]
+```
+
+La mitad izquierda hace cinco comparaciones en total. Después de ordenar cada pareja con una comparación, enfrenta 1967 con 1924, 1967 con 2004 y 2006 con 2004. Agrega 2006 al final. La mitad derecha hace otras cinco. Su fusión compara 1999 con 1988, 1999 con 2002 y 2007 con 2002, y agrega 2007 al final. La fusión final extrae 1924, 1967, 1988, 1999, 2002, 2004 y 2006, en ese orden, y agrega 2007. El total del árbol es de 17 comparaciones.
+
+#### Comparaciones en catálogos generados
+
+El laboratorio usa semilla 6 y ordena por año, con ISBN como desempate. Las tres salidas coincidieron con la referencia de `Array.prototype.sort` y los conteos quedaron por debajo de `n × log₂(n)`.
+
+| Libros | Comparaciones | n × log₂(n) |
+|---:|---:|---:|
+| 1.000 | 8.733 | 9.965,78 |
+| 10.000 | 120.451 | 132.877,12 |
+| 100.000 | 1.536.256 | 1.660.964,05 |
+
+Cada nivel de fusiones procesa O(n) elementos y el árbol tiene O(log n) niveles. El tiempo total es O(n log n). Las copias de las mitades y los arreglos de fusión ocupan O(n) espacio auxiliar máximo, incluida una pila recursiva de O(log n).
+
+#### Estabilidad con cinco libros
+
+Al ordenar primero por título, el resultado fue *Buda Blues → Cobro de sangre → Delirio → Dulce compañía → La novia oscura* (7 comparaciones). Al ordenar esa salida solo por autor, Laura Restrepo conservó *Delirio → Dulce compañía → La novia oscura* y Mario Mendoza conservó *Buda Blues → Cobro de sangre* (6 comparaciones). El resultado coincidió con la ordenación directa por autor y título. `node src/probarEstabilidad.js` comprueba ambos pasos.
+
+#### Tiempo con 4.000 libros en orden aleatorio
+
+Los cuatro algoritmos recibieron el mismo catálogo y comparador. Los tiempos son medianas de siete ejecuciones por algoritmo después de una de calentamiento, en Node.js v24.22.3 y macOS arm64. Se cronometró la ordenación completa con copia y conteo de comparaciones. La generación y la verificación quedaron fuera del intervalo medido.
+
+| Algoritmo | Comparaciones | Mediana (ms) |
+|---|---:|---:|
+| Burbuja optimizada | 7.991.330 | 102,8519 |
+| Selección | 7.998.000 | 17,6500 |
+| Inserción | 4.087.462 | 11,6039 |
+| Merge Sort | 42.902 | 1,1946 |
+
+Merge Sort fue el más rápido de los cuatro en esta ejecución. La referencia nativa, medida sin contador de comparaciones, registró 0,7003 ms. Los tiempos pueden variar entre ejecuciones. Las 64 filas principales y las 12 adicionales del laboratorio dieron `OK`.

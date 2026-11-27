@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 const assert = require("node:assert/strict");
 const {
-    byAuthorAndTitle, bubbleSortOptimized, selectionSort, insertionSort, invertir, porAnio
+    byAuthorAndTitle, bubbleSortOptimized, selectionSort, insertionSort, measureMergeSort, invertir, porAnio
 } = require("./ordenamiento");
 
 const books = [
@@ -16,7 +16,7 @@ const [delirio, cobro, dulce, buda, novia] = books;
 const expectedByAuthorAndTitle = [delirio, dulce, novia, buda, cobro];
 const expectedByTitle = [buda, cobro, delirio, dulce, novia];
 const expectedSelectionByAuthor = [delirio, dulce, novia, cobro, buda];
-const algorithms = { bubbleSortOptimized, selectionSort, insertionSort };
+const algorithms = { bubbleSortOptimized, selectionSort, insertionSort, "Merge Sort": measureMergeSort };
 const selectionTrace = [];
 const results = [];
 
@@ -28,10 +28,10 @@ function recordResult(step, algorithm, { sortedArray, comparisons, swaps, shifts
         // Format the ordered titles as one table cell.
         order: sortedArray.map(book => book.title).join(" → "),
         comparisons,
-        swaps,
-        shifts,
-        insertions,
-        writes: 2 * swaps + shifts + insertions
+        swaps: swaps ?? "—",
+        shifts: swaps === undefined ? "—" : shifts,
+        insertions: swaps === undefined ? "—" : insertions,
+        writes: swaps === undefined ? "—" : 2 * swaps + shifts + insertions
     });
 }
 

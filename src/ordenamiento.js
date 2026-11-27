@@ -132,6 +132,50 @@ function reverseComparator(compare) {
     return (a, b) => compare(b, a);
 }
 
+// The merge function combines two already sorted arrays into one sorted array.
+function merge(left, right, compare) {
+    const result = []
+    let i = 0
+    let j = 0
+    while (i < left.length && j < right.length) {
+        // The <= 0 makes the merge stable by taking the left item first when two items compare as equal
+        if (compare(left[i], right[j]) <= 0) {
+            result.push(left[i])
+            i++
+        } else {
+            result.push(right[j])
+            j++
+        }
+    }
+    // concat() creates a new array by joining arrays end to end.
+    return result.concat(left.slice(i)).concat(right.slice(j))
+}
+
+// mergeSort sorts an entire array in the order defined by compare.
+function mergeSort(array, compare) {
+    if (array.length <= 1) {
+        return [...array]
+    }
+    const middle = Math.floor(array.length / 2)
+    const left = array.slice(0, middle)
+    const right = array.slice(middle)
+    return merge(
+        mergeSort(left, compare),
+        mergeSort(right, compare),
+        compare
+    )
+}
+
+// Count exactly one comparison per call to the supplied comparator.
+function measureMergeSort(array, compare) {
+    let comparisons = 0
+    const sortedArray = mergeSort(array, (a, b) => {
+        comparisons++
+        return compare(a, b)
+    })
+    return { sortedArray, comparisons }
+}
+
 module.exports = {
     byYear,
     porAnio: byYear,
@@ -144,5 +188,7 @@ module.exports = {
     bubbleSort,
     bubbleSortOptimized,
     selectionSort,
-    insertionSort
+    insertionSort,
+    mergeSort,
+    measureMergeSort
 };

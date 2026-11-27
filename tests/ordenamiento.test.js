@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const {
     byYear, porAnio, bubbleSortOptimized, selectionSort, insertionSort,
     byAuthorAndTitle, porAutorYTitulo, byLoansDescending, porPrestamosDesc,
-    reverseComparator, invertir
+    reverseComparator, invertir, mergeSort, measureMergeSort
 } = require("../src/ordenamiento");
 const { nearlySorted, casiOrdenado, displaceLateBooks } = require("../src/generador");
 
@@ -100,4 +100,32 @@ test("crea inversiones disjuntas al final y limita los cambios a los pares dispo
         // Attempt to generate a catalog with the current invalid change count.
         assert.throws(() => nearlySorted(0, changes), RangeError);
     }
+});
+
+// Check the exact hand trace and count comparator calls independently.
+test("Merge Sort ordena cuatro años con exactamente cinco comparaciones", () => {
+    const years = Object.freeze([2006, 1967, 2004, 1924]);
+    let calls = 0;
+    const result = measureMergeSort(years, (a, b) => {
+        calls++;
+        return a - b;
+    });
+    assert.deepEqual(result, { sortedArray: [1924, 1967, 2004, 2006], comparisons: 5 });
+    assert.equal(calls, 5);
+});
+
+// Check copies for trivial inputs and ties that cross the split.
+test("Merge Sort conserva empates y devuelve una copia para entradas triviales", () => {
+    const first = { year: 2000 };
+    const second = { year: 2000 };
+    const earlier = { year: 1999 };
+    for (const books of [[], [first]]) {
+        const result = measureMergeSort(books, byYear);
+        assert.deepEqual(result, { sortedArray: books, comparisons: 0 });
+        assert.notEqual(result.sortedArray, books);
+    }
+    const sorted = mergeSort(Object.freeze([first, second, earlier]), byYear);
+    assert.deepEqual(sorted, [earlier, first, second]);
+    assert.equal(sorted[1], first);
+    assert.equal(sorted[2], second);
 });

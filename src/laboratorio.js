@@ -1,26 +1,33 @@
 #!/usr/bin/env node
+const assert = require("node:assert/strict");
 const { performance } = require("node:perf_hooks");
 const { generarCatalogo, displaceLateBooks } = require("./generador");
-const { byYear, bubbleSortOptimized, selectionSort, insertionSort } = require("./ordenamiento");
+const { byYear, bubbleSortOptimized, selectionSort, insertionSort, measureMergeSort } = require("./ordenamiento");
 
 const algorithms = {
     "Burbuja optimizada": bubbleSortOptimized,
     Selección: selectionSort,
-    Inserción: insertionSort
+    Inserción: insertionSort,
+    "Merge Sort": measureMergeSort
 };
 const repetitions = 7;
 let failed = false;
 
-// Build the same reproducible scenarios as in MiniReto 6.
-function createScenarios(size) {
+// Generate a reproducible catalog with the same seed as MiniReto 6.
+function createCatalog(size) {
     let seed = 6;
-    const books = generarCatalogo(size, {
+    return generarCatalogo(size, {
         // Advance the seeded random number generator.
         random() {
             seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
             return seed / 2 ** 32;
         }
     });
+}
+
+// Build the same reproducible scenarios as in MiniReto 6.
+function createScenarios(size) {
+    const books = createCatalog(size);
     const sorted = [...books].sort(compareBooks);
     return {
         Aleatorio: books,
@@ -45,7 +52,7 @@ function isSorted(books) {
     return true;
 }
 
-// Include the copy in the native timing, as the three algorithms also copy their input.
+// Include the copy in the native timing, as the other algorithms also copy their input.
 function nativeSort(books, compare) {
     return { sortedArray: [...books].sort(compare) };
 }
@@ -83,8 +90,8 @@ function measureScenario(books, scenario, expected) {
             Estado: scenario,
             Algoritmo: algorithm,
             Comparaciones: result.comparisons,
-            Intercambios: result.swaps,
-            Desplazamientos: result.shifts ?? 0,
+            Intercambios: result.swaps ?? "—",
+            Desplazamientos: result.shifts ?? (result.swaps === undefined ? "—" : 0),
             "Tiempo (ms)": result.milliseconds.toFixed(4),
             "sort (ms)": reference.milliseconds.toFixed(4),
             Verificación: result.valid && reference.valid ? "OK" : "FALLA"
@@ -109,6 +116,23 @@ console.table([
     ...measureScenario(fullCatalog.Aleatorio, "Aleatorio", fullCatalog.Ordenado),
     ...measureScenario(fullCatalog["Casi ordenado"], "Casi ordenado", fullCatalog.Ordenado)
 ]);
+
+console.log("Comparaciones de Merge Sort frente a n × log₂(n)");
+console.table([1000, 10000, 100000].map(size => {
+    const books = createCatalog(size);
+    const { sortedArray, comparisons } = measureMergeSort(books, compareBooks);
+    const expected = nativeSort(books, compareBooks).sortedArray;
+    const baseline = size * Math.log2(size);
+    assert.equal(sortedArray.length, expected.length);
+    assert.ok(sortedArray.every((book, index) => book === expected[index]));
+    assert.ok(comparisons < baseline);
+    return {
+        Libros: size,
+        Comparaciones: comparisons,
+        "n × log₂(n)": baseline.toFixed(2),
+        "Por debajo": "Sí"
+    };
+}));
 
 if (failed) {
     process.exitCode = 1;
