@@ -385,3 +385,61 @@ Los cuatro algoritmos recibieron el mismo catálogo y comparador. Los tiempos so
 | Merge Sort | 42.902 | 1,1946 |
 
 Merge Sort fue el más rápido de los cuatro en esta ejecución. La referencia nativa, medida sin contador de comparaciones, registró 0,7003 ms. Los tiempos pueden variar entre ejecuciones. Las 64 filas principales y las 12 adicionales del laboratorio dieron `OK`.
+
+## MiniReto 9 — Quick Sort
+
+### Primera partición de Lomuto
+
+Los índices empiezan en cero. En `[2006, 1967, 2004, 1924, 1999, 2007, 1988, 2002]`, el pivote es 2002 (índice 7) e `i` empieza en −1. Cada valor menor o igual al pivote incrementa `i` y se intercambia con el valor en esa posición.
+
+| Paso | Comparación con 2002 | i después | Intercambio por índice | Arreglo después del paso |
+|---|---|---:|---|---|
+| j = 0 | 2006 > 2002 | −1 | — | [2006, 1967, 2004, 1924, 1999, 2007, 1988, 2002] |
+| j = 1 | 1967 ≤ 2002 | 0 | 0 ↔ 1 | [1967, 2006, 2004, 1924, 1999, 2007, 1988, 2002] |
+| j = 2 | 2004 > 2002 | 0 | — | [1967, 2006, 2004, 1924, 1999, 2007, 1988, 2002] |
+| j = 3 | 1924 ≤ 2002 | 1 | 1 ↔ 3 | [1967, 1924, 2004, 2006, 1999, 2007, 1988, 2002] |
+| j = 4 | 1999 ≤ 2002 | 2 | 2 ↔ 4 | [1967, 1924, 1999, 2006, 2004, 2007, 1988, 2002] |
+| j = 5 | 2007 > 2002 | 2 | — | [1967, 1924, 1999, 2006, 2004, 2007, 1988, 2002] |
+| j = 6 | 1988 ≤ 2002 | 3 | 3 ↔ 6 | [1967, 1924, 1999, 1988, 2004, 2007, 2006, 2002] |
+| Pivote | — | 3 | 4 ↔ 7 | [1967, 1924, 1999, 1988, 2002, 2007, 2006, 2004] |
+
+La primera partición hace siete comparaciones y devuelve el índice 4. Los tramos pendientes son los índices 0–3 y 5–7.
+
+### Mediciones con 10.000 libros
+
+Ejecuté `node src/laboratorio.js` en Node.js v24.22.3, macOS arm64. El catálogo usa semilla 6 y el comparador ordena por año y desempata por ISBN. En la variante aleatoria, cada ejecución reinicia la secuencia de pivotes con semilla 9. Los tiempos son medianas de siete ejecuciones después de una de calentamiento e incluyen la copia, el conteo de comparaciones y la ordenación. La generación y la verificación quedan fuera del intervalo. Las 118 filas con verificación dieron `OK`.
+
+| Entrada | Variante | Comparaciones | Mediana (ms) |
+|---|---|---:|---:|
+| Aleatoria | Último elemento | 155.498 | 2,0804 |
+| Aleatoria | Pivote aleatorio | 152.967 | 2,3472 |
+| Ordenada | Último elemento | 49.995.000 | 289,4252 |
+| Ordenada | Pivote aleatorio | 156.948 | 1,5715 |
+
+Con la entrada ordenada, el último elemento es siempre el máximo de su tramo. Lomuto hace 9.999 + 9.998 + … + 1 = 49.995.000 comparaciones. En esa misma entrada, el pivote aleatorio hizo unas 319 veces menos comparaciones y tardó unas 184 veces menos en esta corrida. En la entrada aleatoria, la variante de pivote aleatorio hizo 2.531 comparaciones menos y tardó 0,2668 ms más.
+
+La versión inicial, con dos llamadas recursivas por partición, produjo `RangeError: Maximum call stack size exceeded` al probarla en Node.js con 10.000 enteros ascendentes. Ambas variantes finales llaman recursivamente al tramo menor e iteran sobre el mayor. Así la pila queda acotada a O(log n) y el caso ordenado con pivote fijo conserva todo su trabajo cuadrático.
+
+### Estabilidad con los libros del MiniReto 7
+
+`node src/probarEstabilidad.js` ordena los cinco libros primero por título. Quick Sort con pivote fijo obtiene *Buda Blues → Cobro de sangre → Delirio → Dulce compañía → La novia oscura* en nueve comparaciones. La segunda pasada compara solo el autor:
+
+| Paso de la primera partición | Títulos en el arreglo |
+|---|---|
+| Pivote: La novia oscura (Laura Restrepo) | Buda Blues → Cobro de sangre → Delirio → Dulce compañía → La novia oscura |
+| Buda Blues y Cobro de sangre son de Mario Mendoza y quedan fuera del tramo izquierdo | Buda Blues → Cobro de sangre → Delirio → Dulce compañía → La novia oscura |
+| Delirio empata con el pivote y se intercambia con Buda Blues | Delirio → Cobro de sangre → Buda Blues → Dulce compañía → La novia oscura |
+| Dulce compañía empata con el pivote y se intercambia con Cobro de sangre | Delirio → Dulce compañía → Buda Blues → Cobro de sangre → La novia oscura |
+| El pivote se intercambia con Buda Blues y queda en el índice 2 | Delirio → Dulce compañía → La novia oscura → Cobro de sangre → Buda Blues |
+
+La inversión de los títulos de Mario Mendoza se produce en el último intercambio. Los dos tramos de longitud 2 contienen empates y conservan ese orden durante sus propias particiones. La pasada por autor termina con seis comparaciones. Merge Sort conserva *Buda Blues → Cobro de sangre* dentro del autor, igual que al ordenar directamente por autor y título. Un comparador que incluye el título como desempate puede producir el orden buscado con Quick Sort, aunque el algoritmo sigue siendo inestable. La variante aleatoria también puede invertir empates. La prueba con los libros A y B del mismo año y C de un año posterior fuerza el primer elemento como pivote y devuelve B → A → C.
+
+### Complejidad
+
+| Implementación | Mejor tiempo | Tiempo promedio | Peor tiempo | Espacio auxiliar | Estable |
+|---|---|---|---|---|---|
+| Quick Sort, último pivote | Θ(n log n) | Θ(n log n) para permutaciones uniformes de claves distintas | Θ(n²) | O(log n) de pila al particionar, O(n) con la copia | No |
+| Quick Sort in-place, pivote aleatorio | Θ(n log n) | Θ(n log n) esperado para claves distintas | Θ(n²) | O(log n) de pila, O(n) en el envoltorio de medición con copia | No |
+| Merge Sort del repositorio | Θ(n log n) | Θ(n log n) | Θ(n log n) | O(n) de arreglos auxiliares y O(log n) de pila | Sí |
+
+Los mejores casos de Quick Sort tienen particiones equilibradas. Con pivote aleatorio, las particiones extremas siguen siendo posibles. Si todas las claves empatan, la regla `<=` de Lomuto genera una partición extrema en cada paso, incluso con pivote aleatorio. Merge Sort divide por la mitad y procesa todos los niveles. Al fusionar, toma primero el elemento de la mitad izquierda cuando hay empate.

@@ -3,7 +3,8 @@ const assert = require("node:assert/strict");
 const {
     byYear, porAnio, bubbleSortOptimized, selectionSort, insertionSort,
     byAuthorAndTitle, porAutorYTitulo, byLoansDescending, porPrestamosDesc,
-    reverseComparator, invertir, mergeSort, measureMergeSort
+    reverseComparator, invertir, mergeSort, measureMergeSort,
+    partition, quickSort, quickSortRandomInPlace, measureQuickSort, measureQuickSortRandom
 } = require("../src/ordenamiento");
 const { nearlySorted, casiOrdenado, displaceLateBooks } = require("../src/generador");
 
@@ -18,6 +19,63 @@ test("ordena por autor y título en español y expone los alias de los comparado
     assert.ok(byAuthorAndTitle(first, second) < 0);
     assert.ok(byAuthorAndTitle(first, { author: "alvaro", title: "Árbol" }) > 0);
     assert.equal(byAuthorAndTitle(first, { author: "alvaro", title: "zorro" }), 0);
+});
+
+test("la primera partición de Lomuto coloca 2002 en el índice 4 con siete comparaciones", () => {
+    const years = [2006, 1967, 2004, 1924, 1999, 2007, 1988, 2002];
+    const compared = [];
+    const pivotIndex = partition(years, 0, years.length - 1, (year, pivot) => {
+        assert.equal(pivot, 2002);
+        compared.push(year);
+        return year - pivot;
+    });
+    assert.equal(pivotIndex, 4);
+    assert.deepEqual(compared, [2006, 1967, 2004, 1924, 1999, 2007, 1988]);
+    assert.deepEqual(years, [1967, 1924, 1999, 1988, 2002, 2007, 2006, 2004]);
+});
+
+test("ambas variantes ordenan entradas variadas y cuentan cada llamada al comparador", () => {
+    const compare = (a, b) => a - b;
+    const inputs = [[], [2], [3, 0, 4, 1, 2, 1], [0, 1, 1, 2, 3, 4], [4, 3, 2, 1, 1, 0]];
+    const measurements = [
+        measureQuickSort,
+        (array, compare) => measureQuickSortRandom(array, compare, () => 0.5)
+    ];
+    for (const input of inputs) {
+        const expected = [...input].sort(compare);
+        const frozen = Object.freeze(input);
+        const copy = quickSort(frozen, compare);
+        assert.deepEqual(copy, expected);
+        assert.notEqual(copy, frozen);
+
+        const mutable = [...input];
+        assert.equal(quickSortRandomInPlace(mutable, compare, () => 0.5), mutable);
+        assert.deepEqual(mutable, expected);
+
+        for (const measure of measurements) {
+            let calls = 0;
+            const result = measure(frozen, (a, b) => {
+                calls++;
+                return compare(a, b);
+            });
+            assert.deepEqual(result, { sortedArray: expected, comparisons: calls });
+            assert.notEqual(result.sortedArray, frozen);
+        }
+    }
+});
+
+test("un pivote aleatorio también puede invertir el orden relativo de dos libros empatados", () => {
+    const first = { year: 2000, title: "A" };
+    const second = { year: 2000, title: "B" };
+    const later = { year: 2001, title: "C" };
+    const books = [first, second, later];
+    assert.deepEqual(quickSortRandomInPlace(books, byYear, () => 0), [second, first, later]);
+});
+
+test("Quick Sort fijo ordena 10.000 claves ascendentes sin desbordar la pila", () => {
+    const values = Object.freeze(Array.from({ length: 10000 }, (_, index) => index));
+    const result = measureQuickSort(values, (a, b) => a - b);
+    assert.deepEqual(result, { sortedArray: values, comparisons: 49_995_000 });
 });
 
 // Verify loan order, comparator reversal, and preservation of ties.

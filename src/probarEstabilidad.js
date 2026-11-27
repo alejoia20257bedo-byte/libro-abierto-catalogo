@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 const assert = require("node:assert/strict");
 const {
-    byAuthorAndTitle, bubbleSortOptimized, selectionSort, insertionSort, measureMergeSort, invertir, porAnio
+    byAuthorAndTitle, bubbleSortOptimized, selectionSort, insertionSort, measureMergeSort,
+    measureQuickSort, partition, invertir, porAnio
 } = require("./ordenamiento");
 
 const books = [
@@ -15,8 +16,10 @@ const books = [
 const [delirio, cobro, dulce, buda, novia] = books;
 const expectedByAuthorAndTitle = [delirio, dulce, novia, buda, cobro];
 const expectedByTitle = [buda, cobro, delirio, dulce, novia];
-const expectedSelectionByAuthor = [delirio, dulce, novia, cobro, buda];
-const algorithms = { bubbleSortOptimized, selectionSort, insertionSort, "Merge Sort": measureMergeSort };
+const expectedUnstableByAuthor = [delirio, dulce, novia, cobro, buda];
+const algorithms = {
+    bubbleSortOptimized, selectionSort, insertionSort, "Merge Sort": measureMergeSort, "Quick Sort fijo": measureQuickSort
+};
 const selectionTrace = [];
 const results = [];
 
@@ -53,7 +56,9 @@ for (const [algorithm, sort] of Object.entries(algorithms)) {
         }
         return comparison;
     });
-    const expectedByAuthor = sort === selectionSort ? expectedSelectionByAuthor : expectedByAuthorAndTitle;
+    const expectedByAuthor = sort === selectionSort || sort === measureQuickSort
+        ? expectedUnstableByAuthor
+        : expectedByAuthorAndTitle;
     assert.deepStrictEqual(byAuthor.sortedArray, expectedByAuthor, algorithm);
     recordResult("2. Autor", algorithm, byAuthor);
 }
@@ -67,6 +72,14 @@ for (let pass = 1; pass < books.length; pass++) {
     firstComparison = nextComparison;
 }
 console.log("En la primera pasada, Delirio se intercambia con Buda Blues y lo deja detrás de Cobro de sangre.");
+
+const quickSortTrace = [...expectedByTitle];
+const pivotIndex = partition(quickSortTrace, 0, quickSortTrace.length - 1,
+    (a, b) => a.author.localeCompare(b.author, "es", { sensitivity: "base" }));
+assert.equal(pivotIndex, 2);
+assert.deepStrictEqual(quickSortTrace, expectedUnstableByAuthor);
+console.log("Quick Sort después de la primera partición por autor");
+console.log(quickSortTrace.map(book => book.title).join(" → "));
 
 const newestFirst = insertionSort(books, invertir(porAnio)).sortedArray;
 assert.deepStrictEqual(newestFirst, [buda, delirio, cobro, novia, dulce]);

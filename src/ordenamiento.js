@@ -176,6 +176,74 @@ function measureMergeSort(array, compare) {
     return { sortedArray, comparisons }
 }
 
+// Partition the inclusive range around its last element using Lomuto's scheme.
+function partition(array, start, end, compare) {
+    // The pivot is the element used to divide the current section of the array
+    const pivot = array[end]
+    let i = start - 1
+    for (let j = start; j < end; j++) {
+        if (compare(array[j], pivot) <= 0) {
+            i++
+            [array[i], array[j]] = [array[j], array[i]]
+        }
+    }
+    [array[i + 1], array[end]] = [array[end], array[i + 1]]
+    return i + 1
+}
+
+// Recurse on the smaller partition and iterate over the larger one to bound stack depth.
+function quickSortRecursive(array, start, end, compare, random) {
+    while (start < end) {
+        if (random) {
+            const chosen = start + Math.floor(random() * (end - start + 1))
+            const pivot = array[chosen]
+            array[chosen] = array[end]
+            array[end] = pivot
+        }
+        const pivotIndex = partition(array, start, end, compare)
+        if (pivotIndex - start < end - pivotIndex) {
+            quickSortRecursive(array, start, pivotIndex - 1, compare, random)
+            start = pivotIndex + 1
+        } else {
+            quickSortRecursive(array, pivotIndex + 1, end, compare, random)
+            end = pivotIndex - 1
+        }
+    }
+}
+
+// Sort a shallow copy using the last element of each partition as the pivot.
+function quickSort(array, compare) {
+    const copy = [...array]
+    quickSortRecursive(copy, 0, copy.length - 1, compare)
+    return copy
+}
+
+// Sort the supplied array in place using a random pivot from each partition.
+function quickSortRandomInPlace(array, compare, random = Math.random) {
+    quickSortRecursive(array, 0, array.length - 1, compare, random)
+    return array
+}
+
+// Count each call to the comparator, including when two elements tie.
+function measureQuickSort(array, compare) {
+    let comparisons = 0
+    const sortedArray = quickSort(array, (a, b) => {
+        comparisons++
+        return compare(a, b)
+    })
+    return { sortedArray, comparisons }
+}
+
+// Measure the random-pivot variant on a copy so the lab can reuse its input.
+function measureQuickSortRandom(array, compare, random = Math.random) {
+    let comparisons = 0
+    const sortedArray = quickSortRandomInPlace([...array], (a, b) => {
+        comparisons++
+        return compare(a, b)
+    }, random)
+    return { sortedArray, comparisons }
+}
+
 module.exports = {
     byYear,
     porAnio: byYear,
@@ -190,5 +258,10 @@ module.exports = {
     selectionSort,
     insertionSort,
     mergeSort,
-    measureMergeSort
+    measureMergeSort,
+    partition,
+    quickSort,
+    quickSortRandomInPlace,
+    measureQuickSort,
+    measureQuickSortRandom
 };

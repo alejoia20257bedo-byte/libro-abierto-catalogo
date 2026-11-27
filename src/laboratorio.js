@@ -2,27 +2,41 @@
 const assert = require("node:assert/strict");
 const { performance } = require("node:perf_hooks");
 const { generarCatalogo, displaceLateBooks } = require("./generador");
-const { byYear, bubbleSortOptimized, selectionSort, insertionSort, measureMergeSort } = require("./ordenamiento");
+const {
+    byYear, bubbleSortOptimized, selectionSort, insertionSort, measureMergeSort,
+    measureQuickSort, measureQuickSortRandom
+} = require("./ordenamiento");
 
+const quickSorts = {
+    "Quick Sort fijo": measureQuickSort,
+    "Quick Sort aleatorio": measureSeededQuickSort
+};
 const algorithms = {
     "Burbuja optimizada": bubbleSortOptimized,
     Selección: selectionSort,
     Inserción: insertionSort,
-    "Merge Sort": measureMergeSort
+    "Merge Sort": measureMergeSort,
+    ...quickSorts
 };
 const repetitions = 7;
 let failed = false;
 
+// Return a reproducible random sequence.
+function createRandom(seed) {
+    return () => {
+        seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+        return seed / 2 ** 32;
+    };
+}
+
 // Generate a reproducible catalog with the same seed as MiniReto 6.
 function createCatalog(size) {
-    let seed = 6;
-    return generarCatalogo(size, {
-        // Advance the seeded random number generator.
-        random() {
-            seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
-            return seed / 2 ** 32;
-        }
-    });
+    return generarCatalogo(size, { random: createRandom(6) });
+}
+
+// Reset the pivot sequence for each timed run.
+function measureSeededQuickSort(books, compare) {
+    return measureQuickSortRandom(books, compare, createRandom(9));
 }
 
 // Build the same reproducible scenarios as in MiniReto 6.
@@ -80,10 +94,10 @@ function measure(sort, books, expected) {
 }
 
 // Measure the native reference once per scenario and show it beside each algorithm.
-function measureScenario(books, scenario, expected) {
+function measureScenario(books, scenario, expected, sorts = algorithms) {
     const reference = measure(nativeSort, books, expected);
     // Build one result row per algorithm using the shared native timing.
-    return Object.entries(algorithms).map(([algorithm, sort]) => {
+    return Object.entries(sorts).map(([algorithm, sort]) => {
         const result = measure(sort, books, expected);
         return {
             Libros: books.length,
@@ -110,6 +124,14 @@ console.table(rows);
 
 const display = createScenarios(20);
 const fullCatalog = createScenarios(10000);
+console.log("Quick Sort con 10.000 libros");
+const sortedQuickSortRows = measureScenario(fullCatalog.Ordenado, "Ordenado", fullCatalog.Ordenado, quickSorts);
+assert.equal(sortedQuickSortRows[0].Comparaciones, 49_995_000);
+console.table([
+    ...measureScenario(fullCatalog.Aleatorio, "Aleatorio", fullCatalog.Ordenado, quickSorts),
+    ...sortedQuickSortRows
+]);
+
 console.log("Mediciones adicionales para las recomendaciones");
 console.table([
     ...measureScenario(display.Aleatorio, "Aleatorio", display.Ordenado),
