@@ -155,16 +155,16 @@ Swaps: 3
 
 ### Performance measurements
 
-Complete the following table using the output of `node src/medirOrdenamiento.js`.
+Measured with `node src/medirOrdenamiento.js` on 1,000 books generated with seed 6. Both versions returned the same stable order as the reference for all three inputs.
 
 | State | Version | Comparisons | Swaps |
 |---|---|---:|---:|
-| Random | Original | 499,500 | Pending measurement |
-| Random | Optimized | Pending measurement | Pending measurement |
+| Random | Original | 499,500 | 244,644 |
+| Random | Optimized | 499,409 | 244,644 |
 | Sorted | Original | 499,500 | 0 |
 | Sorted | Optimized | 999 | 0 |
-| Reversed | Original | 499,500 | Pending measurement |
-| Reversed | Optimized | Pending measurement | Pending measurement |
+| Reversed | Original | 499,500 | 495,563 |
+| Reversed | Optimized | 499,497 | 495,563 |
 
 ### Time complexity
 
@@ -329,11 +329,13 @@ Mediciones adicionales del mismo laboratorio. La entrada casi ordenada de 10.000
 - **Inserción diaria.** Usar Inserción cuando el catálogo conserva su orden y las llegadas requieren pocos desplazamientos. Con 10.000 libros casi ordenados hizo 10.004 comparaciones y cinco desplazamientos en 0,1987 ms. Si los libros nuevos se agregan al final y deben cruzar gran parte del catálogo, aumentan los desplazamientos. La medición representa inversiones locales.
 - **Listas de exhibición de 20 libros.** Usar Inserción para conservar el orden editorial cuando el criterio de exhibición deja empates. En la muestra requirió 114 comparaciones frente a 190 de Selección y tardó 0,0026 ms. Selección fue más rápida en esa corrida por 0,0021 ms. La diferencia absoluta es pequeña y el MiniReto 7 muestra cómo sus intercambios pueden alterar el orden de títulos empatados por autor.
 
+## MiniReto 9 — Merge Sort
+
 ### Merge Sort con comparador contado
 
 `mergeSort` divide el arreglo con `slice`, ordena ambas mitades recursivamente y las combina sin usar `sort`. Cuando el comparador devuelve cero, `merge` toma primero el elemento de la izquierda y conserva el orden relativo de los empates. `measureMergeSort` devuelve `{ sortedArray, comparisons }` e incrementa el contador una vez por llamada al comparador. Agregar la cola restante de una mitad no requiere comparaciones.
 
-#### Árbol de división y fusión
+### Árbol de división y fusión
 
 Cada flecha muestra la fusión de los resultados de los dos hijos. El número entre paréntesis cuenta únicamente las comparaciones de ese nodo. Las hojas se devuelven con cero comparaciones.
 
@@ -357,7 +359,7 @@ Cada flecha muestra la fusión de los resultados de los dos hijos. El número en
 
 La mitad izquierda hace cinco comparaciones en total. Después de ordenar cada pareja con una comparación, enfrenta 1967 con 1924, 1967 con 2004 y 2006 con 2004. Agrega 2006 al final. La mitad derecha hace otras cinco. Su fusión compara 1999 con 1988, 1999 con 2002 y 2007 con 2002, y agrega 2007 al final. La fusión final extrae 1924, 1967, 1988, 1999, 2002, 2004 y 2006, en ese orden, y agrega 2007. El total del árbol es de 17 comparaciones.
 
-#### Comparaciones en catálogos generados
+### Comparaciones en catálogos generados
 
 El laboratorio usa semilla 6 y ordena por año, con ISBN como desempate. Las tres salidas coincidieron con la referencia de `Array.prototype.sort` y los conteos quedaron por debajo de `n × log₂(n)`.
 
@@ -369,11 +371,11 @@ El laboratorio usa semilla 6 y ordena por año, con ISBN como desempate. Las tre
 
 Cada nivel de fusiones procesa O(n) elementos y el árbol tiene O(log n) niveles. El tiempo total es O(n log n). Las copias de las mitades y los arreglos de fusión ocupan O(n) espacio auxiliar máximo, incluida una pila recursiva de O(log n).
 
-#### Estabilidad con cinco libros
+### Estabilidad con cinco libros
 
 Al ordenar primero por título, el resultado fue *Buda Blues → Cobro de sangre → Delirio → Dulce compañía → La novia oscura* (7 comparaciones). Al ordenar esa salida solo por autor, Laura Restrepo conservó *Delirio → Dulce compañía → La novia oscura* y Mario Mendoza conservó *Buda Blues → Cobro de sangre* (6 comparaciones). El resultado coincidió con la ordenación directa por autor y título. `node src/probarEstabilidad.js` comprueba ambos pasos.
 
-#### Tiempo con 4.000 libros en orden aleatorio
+### Tiempo con 4.000 libros en orden aleatorio
 
 Los cuatro algoritmos recibieron el mismo catálogo y comparador. Los tiempos son medianas de siete ejecuciones por algoritmo después de una de calentamiento, en Node.js v24.22.3 y macOS arm64. Se cronometró la ordenación completa con copia y conteo de comparaciones. La generación y la verificación quedaron fuera del intervalo medido.
 
@@ -386,7 +388,7 @@ Los cuatro algoritmos recibieron el mismo catálogo y comparador. Los tiempos so
 
 Merge Sort fue el más rápido de los cuatro en esta ejecución. La referencia nativa, medida sin contador de comparaciones, registró 0,7003 ms. Los tiempos pueden variar entre ejecuciones. Las 64 filas principales y las 12 adicionales del laboratorio dieron `OK`.
 
-## MiniReto 9 — Quick Sort
+## MiniReto 10 — Quick Sort
 
 ### Primera partición de Lomuto
 
@@ -444,7 +446,7 @@ La inversión de los títulos de Mario Mendoza se produce en el último intercam
 
 Los mejores casos de Quick Sort tienen particiones equilibradas. Con pivote aleatorio, las particiones extremas siguen siendo posibles. Si todas las claves empatan, la regla `<=` de Lomuto genera una partición extrema en cada paso, incluso con pivote aleatorio. Merge Sort divide por la mitad y procesa todos los niveles. Al fusionar, toma primero el elemento de la mitad izquierda cuando hay empate.
 
-## MiniReto 10 — Top-K y autocompletado
+## MiniReto 11 — Top-K y autocompletado
 
 ### Top-K de préstamos
 
@@ -467,9 +469,9 @@ Se prepara una copia ordenada con `mergeSort(books, porTitulo)`. `normalizarText
 
 La preparación hace O(n log n) comparaciones y se reutiliza mientras se conserve el orden de los títulos. Cada consulta sobre el catálogo preordenado hace O(log n + k) operaciones sobre cadenas, donde `k` es el número de resultados devueltos. El recorrido puede examinar un título adicional. La normalización, la comparación y `startsWith` también dependen de la longitud de los textos. Si L acota la longitud de los títulos y del prefijo, el tiempo se acota por O(L × n log n) para preparar el catálogo y O(L × (log n + k + 1)) para consultar.
 
-El [README](README.md#minireto-10--top-k-y-autocompletado) incluye las instrucciones de uso, pruebas y medición.
+El [README](README.md#minireto-11--top-k-y-autocompletado) incluye las instrucciones de uso, pruebas y medición.
 
-## MiniReto 11 — Laboratorio final
+## Laboratorio de lanzamiento v1.0
 
 El laboratorio v1.0 prueba Burbuja optimizada, Selección, Inserción, Merge Sort y Quick Sort con pivote aleatorio sobre 1.000 y 10.000 libros. Con 100.000 ejecuta Merge Sort y Quick Sort aleatorio. Para cada tamaño comprueba entradas aleatorias, ordenadas, invertidas y casi ordenadas. Agrega una lista aleatoria de 20 libros para evaluar la exhibición. El comparador usa año e ISBN como desempate, con comparación lexicográfica para los ISBN sintéticos de longitud fija. Cada salida medida se verifica contra la referencia nativa por longitud, orden e identidad de los registros. Las 53 filas dieron `OK`.
 
@@ -482,11 +484,11 @@ Medición en Node.js v24.22.3 sobre macOS arm64, con semillas 6 para el catálog
 | Invertida | 42,1060 | 60,0048 | 31,0245 | 32,1532 |
 | Casi ordenada | 38,2024 | 42,6168 | 25,9732 | 27,4480 |
 
-Todas las ejecuciones medidas de ambos algoritmos con 100.000 libros quedaron por debajo de un segundo. Las mediciones históricas de los MiniRetos 8 y 9 corresponden a sus versiones del laboratorio.
+Todas las ejecuciones medidas de ambos algoritmos con 100.000 libros quedaron por debajo de un segundo. Las mediciones históricas de los MiniRetos 8, 9 y 10 corresponden a sus versiones del laboratorio.
 
 ## MiniReto 12 — Lanzamiento de Libro Abierto v1.0
 
-`node src/catalogo.js` presenta la red con un catálogo sintético de 10.003 registros, incluidas tres copias en sedes adicionales. Prepara dos vistas con Merge Sort para buscar copias por ISBN y sugerir títulos por prefijo mediante búsqueda binaria. La demostración conserva las consultas lineales de título, autor y subcadena, obtiene los diez libros con más préstamos y ordena una exhibición de 20 libros por año con Inserción estable. La prueba de la demostración desactiva `Array.prototype.sort` en el proceso que ejecuta el catálogo.
+`node src/catalogo.js` presenta la red con un catálogo sintético de 10.003 registros, incluidas tres copias en sedes adicionales. Prepara dos vistas con Merge Sort para buscar copias por ISBN y sugerir títulos por prefijo mediante búsqueda binaria. La demostración conserva las consultas lineales de título, autor y subcadena, obtiene los diez libros con más préstamos, muestra una vista previa del inventario por autor y título y ordena una exhibición de 20 libros por año con Inserción estable. La prueba de la demostración desactiva `Array.prototype.sort` en el proceso que ejecuta el catálogo.
 
 ### Cierre de los 12 MiniRetos
 
@@ -499,10 +501,10 @@ Todas las ejecuciones medidas de ambos algoritmos con 100.000 libros quedaron po
 | 5 | Burbuja simple y optimizada, con comparaciones, intercambios y primeras pasadas. | `8f5f7a4` |
 | 6 | Selección e Inserción, con trazas y comparación de cuatro estados de entrada. | `cb8a48a` |
 | 7 | Comparadores compuestos e invertidos, y experimento de estabilidad al ordenar en dos pasadas. | `cbd4701` |
-| 8 | Laboratorio v0.2 y Merge Sort estable, con árbol de fusión y mediciones de crecimiento. | `61a8027` |
-| 9 | Quick Sort con pivotes fijo y aleatorio, traza de Lomuto y comparación de estabilidad. | `b954983` |
-| 10 | Ranking Top-K, autocompletado por prefijo y mediciones con 10.000 libros. | `0bb9e19` |
-| 11 | Laboratorio final de cinco algoritmos con verificación automática hasta 100.000 libros. | `881028e` |
-| 12 | Demostración integrada, decisiones técnicas, documentación de producto y cierre del lanzamiento. | `v1.0` |
+| 8 | Laboratorio v0.2, mediciones y recomendaciones para la red. | `863495a` |
+| 9 | Merge Sort estable, árbol de fusión y mediciones de crecimiento. | `61a8027` |
+| 10 | Quick Sort con pivotes fijo y aleatorio, traza de Lomuto y comparación de estabilidad. | `b954983` |
+| 11 | Ranking Top-K, autocompletado por prefijo y mediciones con 10.000 libros. | `0bb9e19` |
+| 12 | Demostración integrada, laboratorio final, documentación de producto y lanzamiento. | `8eacc39` (`v1.0`) |
 
-El historial del MiniReto 8 incluye también el commit `863495a`, que incorporó el laboratorio v0.2 antes de los ejercicios de Merge Sort. Se conservan los commits originales.
+La numeración sigue el mapa final. Los títulos históricos de `61a8027`, `b954983` y `0bb9e19` conservan la numeración anterior. El commit adicional `881028e` preparó el laboratorio de lanzamiento antes de la integración final.

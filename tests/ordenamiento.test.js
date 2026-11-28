@@ -1,18 +1,21 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const {
-    byYear, porAnio, bubbleSortOptimized, selectionSort, insertionSort,
-    byAuthorAndTitle, porAutorYTitulo, byLoansDescending, porPrestamosDesc,
-    reverseComparator, invertir, mergeSort, measureMergeSort,
+    byYear, bubbleSortOptimized, selectionSort, insertionSort,
+    byAuthorAndTitle, byLoansDescending,
+    reverseComparator, mergeSort, measureMergeSort,
     partition, quickSort, quickSortRandomInPlace, measureQuickSort, measureQuickSortRandom
 } = require("../src/ordenamiento");
-const { nearlySorted, casiOrdenado, displaceLateBooks } = require("../src/generador");
+const { nearlySorted, displaceLateBooks } = require("../src/generador");
+
+const legacySorting = require("../src/ordenamiento");
+const legacyGenerator = require("../src/generador");
 
 // Verify Spanish collation, author precedence, and the comparator aliases.
-test("ordena por autor y título en español y expone los alias de los comparadores", () => {
-    assert.equal(porAutorYTitulo, byAuthorAndTitle);
-    assert.equal(porPrestamosDesc, byLoansDescending);
-    assert.equal(invertir, reverseComparator);
+test("sorts by author and title using Spanish collation and exposes comparator aliases", () => {
+    assert.equal(legacySorting.porAutorYTitulo, byAuthorAndTitle);
+    assert.equal(legacySorting.porPrestamosDesc, byLoansDescending);
+    assert.equal(legacySorting.invertir, reverseComparator);
 
     const first = { author: "Álvaro", title: "Zorro" };
     const second = { author: "Berta", title: "Abeja" };
@@ -21,7 +24,7 @@ test("ordena por autor y título en español y expone los alias de los comparado
     assert.equal(byAuthorAndTitle(first, { author: "alvaro", title: "zorro" }), 0);
 });
 
-test("la primera partición de Lomuto coloca 2002 en el índice 4 con siete comparaciones", () => {
+test("the first Lomuto partition places 2002 at index 4 in seven comparisons", () => {
     const years = [2006, 1967, 2004, 1924, 1999, 2007, 1988, 2002];
     const compared = [];
     const pivotIndex = partition(years, 0, years.length - 1, (year, pivot) => {
@@ -34,7 +37,7 @@ test("la primera partición de Lomuto coloca 2002 en el índice 4 con siete comp
     assert.deepEqual(years, [1967, 1924, 1999, 1988, 2002, 2007, 2006, 2004]);
 });
 
-test("ambas variantes ordenan entradas variadas y cuentan cada llamada al comparador", () => {
+test("both variants sort varied inputs and count comparator calls", () => {
     const compare = (a, b) => a - b;
     const inputs = [[], [2], [3, 0, 4, 1, 2, 1], [0, 1, 1, 2, 3, 4], [4, 3, 2, 1, 1, 0]];
     const measurements = [
@@ -64,7 +67,7 @@ test("ambas variantes ordenan entradas variadas y cuentan cada llamada al compar
     }
 });
 
-test("un pivote aleatorio también puede invertir el orden relativo de dos libros empatados", () => {
+test("a random pivot can reverse the relative order of two tied books", () => {
     const first = { year: 2000, title: "A" };
     const second = { year: 2000, title: "B" };
     const later = { year: 2001, title: "C" };
@@ -72,28 +75,28 @@ test("un pivote aleatorio también puede invertir el orden relativo de dos libro
     assert.deepEqual(quickSortRandomInPlace(books, byYear, () => 0), [second, first, later]);
 });
 
-test("Quick Sort fijo ordena 10.000 claves ascendentes sin desbordar la pila", () => {
+test("fixed-pivot Quick Sort handles 10,000 ascending keys without overflowing the stack", () => {
     const values = Object.freeze(Array.from({ length: 10000 }, (_, index) => index));
     const result = measureQuickSort(values, (a, b) => a - b);
     assert.deepEqual(result, { sortedArray: values, comparisons: 49_995_000 });
 });
 
 // Verify loan order, comparator reversal, and preservation of ties.
-test("ordena préstamos y permite invertir comparadores sin cambiar sus empates", () => {
+test("sorts by loans and reverses comparators while preserving ties", () => {
     const older = { year: 1995, loans: 20 };
     const newer = { year: 2009, loans: 5 };
     const books = [older, newer];
 
     assert.equal(byLoansDescending(older, newer), -15);
     assert.deepEqual(insertionSort(books, byLoansDescending).sortedArray, [older, newer]);
-    assert.deepEqual(insertionSort(books, invertir(porAnio)).sortedArray, [newer, older]);
+    assert.deepEqual(insertionSort(books, reverseComparator(byYear)).sortedArray, [newer, older]);
     assert.deepEqual(insertionSort(books, reverseComparator(byLoansDescending)).sortedArray, [newer, older]);
     assert.equal(reverseComparator(byLoansDescending)(older, older), 0);
     assert.equal(reverseComparator(reverseComparator(byLoansDescending))(older, newer), -15);
 });
 
 // Check each algorithm's comparison and movement counts against the hand trace.
-test("cuenta llamadas al comparador y movimientos de la traza sin mutar la entrada", () => {
+test("counts comparisons and movements without mutating the input", () => {
     // Turn each trace year into an immutable book record.
     const books = [2006, 1967, 2004, 1924, 1999].map(year => Object.freeze({ year }));
     Object.freeze(books);
@@ -116,7 +119,7 @@ test("cuenta llamadas al comparador y movimientos de la traza sin mutar la entra
 });
 
 // Check trivial inputs and verify that insertion sort preserves the order of equal years.
-test("ordena entradas vacías, unitarias y con empates", () => {
+test("sorts empty inputs, singletons, and ties", () => {
     const first = { year: 2000 };
     const second = { year: 2000 };
     const earlier = { year: 1999 };
@@ -138,7 +141,7 @@ test("ordena entradas vacías, unitarias y con empates", () => {
 });
 
 // Check that late swaps are disjoint and that the generator handles ties, limits, and invalid inputs.
-test("crea inversiones disjuntas al final y limita los cambios a los pares disponibles", () => {
+test("creates disjoint inversions at the end and limits changes to available pairs", () => {
     const years = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 18, 19];
     // Wrap fixture years in book records for the displacement helper.
     const books = Object.freeze(years.map(year => ({ year })));
@@ -147,7 +150,7 @@ test("crea inversiones disjuntas al final y limita los cambios a los pares dispo
     assert.deepEqual(displaced.map(book => book.year), [...years.slice(0, 15), 16, 18, 17, 19, 18]);
     assert.deepEqual(displaceLateBooks(books, 0), books);
     assert.deepEqual(displaceLateBooks(books.slice(17, 19), 2), books.slice(17, 19));
-    assert.equal(casiOrdenado, nearlySorted);
+    assert.equal(legacyGenerator.casiOrdenado, nearlySorted);
     assert.deepEqual(nearlySorted(0, 5), []);
     assert.equal(nearlySorted(1, 5).length, 1);
     // Check each year's order relative to the preceding book.
@@ -161,7 +164,7 @@ test("crea inversiones disjuntas al final y limita los cambios a los pares dispo
 });
 
 // Check the exact hand trace and count comparator calls independently.
-test("Merge Sort ordena cuatro años con exactamente cinco comparaciones", () => {
+test("Merge Sort orders four years in exactly five comparisons", () => {
     const years = Object.freeze([2006, 1967, 2004, 1924]);
     let calls = 0;
     const result = measureMergeSort(years, (a, b) => {
@@ -173,7 +176,7 @@ test("Merge Sort ordena cuatro años con exactamente cinco comparaciones", () =>
 });
 
 // Check copies for trivial inputs and ties that cross the split.
-test("Merge Sort conserva empates y devuelve una copia para entradas triviales", () => {
+test("Merge Sort preserves ties and returns a copy for trivial inputs", () => {
     const first = { year: 2000 };
     const second = { year: 2000 };
     const earlier = { year: 1999 };

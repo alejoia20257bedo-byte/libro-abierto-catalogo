@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
 const sampleBooks = require("./muestra");
-const { ordenarPorISBN, buscarPorISBN, buscarPorISBNRecursiva } = require("./busquedaBinaria");
+const { sortBooksByISBN, searchByISBN, searchByISBNRecursive } = require("./busquedaBinaria");
 
 // Find the first matching ISBN by scanning and count the comparisons for the baseline.
 function searchLinearlyByISBN(books, isbn) {
@@ -14,19 +14,19 @@ function searchLinearlyByISBN(books, isbn) {
     return { book: null, comparisons };
 }
 
-const sortedSample = ordenarPorISBN(sampleBooks);
+const sortedSample = sortBooksByISBN(sampleBooks);
 for (const isbn of [sampleBooks[3].isbn, "9789999999999"]) {
     const steps = [];
     // Record each binary-search step for the trace.
-    const result = buscarPorISBN(sortedSample, isbn, step => steps.push(step));
-    console.log(`ISBN ${isbn} (${result.book?.title ?? "ausente"})`);
+    const result = searchByISBN(sortedSample, isbn, step => steps.push(step));
+    console.log(`ISBN ${isbn} (${result.book?.title ?? "missing"})`);
     console.table(steps);
 }
 
 const unsortedISBN = sampleBooks[4].isbn;
-console.log("Mismo ISBN en la muestra original y en la copia ordenada", unsortedISBN);
-console.log("Original", buscarPorISBN(sampleBooks, unsortedISBN));
-console.log("Ordenada", buscarPorISBN(sortedSample, unsortedISBN));
+console.log("Same ISBN in the original sample and sorted copy", unsortedISBN);
+console.log("Original", searchByISBN(sampleBooks, unsortedISBN));
+console.log("Sorted", searchByISBN(sortedSample, unsortedISBN));
 
 const measurements = [];
 for (const size of [1000, 10000, 1000000]) {
@@ -37,23 +37,23 @@ for (const size of [1000, 10000, 1000000]) {
     const theoreticalMax = Math.floor(Math.log2(size)) + 1;
 
     for (const [query, isbn] of [
-        ["Último", books[size - 1].isbn],
-        ["Ausente", String(9780000000000 + size)]
+        ["Last", books[size - 1].isbn],
+        ["Missing", String(9780000000000 + size)]
     ]) {
         const linear = searchLinearlyByISBN(books, isbn);
-        const iterative = buscarPorISBN(books, isbn);
-        const recursive = buscarPorISBNRecursiva(books, isbn);
+        const iterative = searchByISBN(books, isbn);
+        const recursive = searchByISBNRecursive(books, isbn);
         assert.equal(iterative.book, linear.book);
         assert.deepEqual(recursive, iterative);
         assert.equal(iterative.comparisons, theoreticalMax);
 
         measurements.push({
-            Libros: size,
-            Consulta: query,
-            Lineal: linear.comparisons,
-            Iterativa: iterative.comparisons,
-            Recursiva: recursive.comparisons,
-            "Máximo teórico": theoreticalMax
+            Books: size,
+            Query: query,
+            Linear: linear.comparisons,
+            Iterative: iterative.comparisons,
+            Recursive: recursive.comparisons,
+            "Theoretical maximum": theoreticalMax
         });
     }
 }

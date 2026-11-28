@@ -74,7 +74,7 @@ function findFirstISBN(sortedBooks, isbn) {
 }
 
 // Return the index of the first copy, or -1 if the ISBN is absent.
-function primeraPosicionIsbn(sortedBooks, isbn) {
+function firstISBNPosition(sortedBooks, isbn) {
     return findFirstISBN(sortedBooks, isbn).position;
 }
 
@@ -109,9 +109,9 @@ module.exports = {
     sortBooksByISBN,
     searchByISBN,
     searchByISBNRecursive,
-    primeraPosicionIsbn,
-    firstISBNPosition: primeraPosicionIsbn,
+    firstISBNPosition,
     searchISBNCopies,
+    primeraPosicionIsbn: firstISBNPosition,
     buscarCopiasPorISBN: searchISBNCopies,
     ordenarPorISBN: sortBooksByISBN,
     buscarPorISBN: searchByISBN,

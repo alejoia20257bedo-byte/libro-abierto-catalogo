@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 const { performance } = require("node:perf_hooks");
-const { generarCatalogo, displaceLateBooks } = require("./generador");
+const { generateCatalog, displaceLateBooks } = require("./generador");
 const {
     byYear, bubbleSortOptimized, selectionSort, insertionSort, measureMergeSort,
     measureQuickSortRandom
@@ -8,12 +8,12 @@ const {
 
 const advancedSorts = {
     "Merge Sort": measureMergeSort,
-    "Quick Sort aleatorio": measureSeededQuickSort
+    "Random-pivot Quick Sort": measureSeededQuickSort
 };
 const algorithms = {
-    "Burbuja optimizada": bubbleSortOptimized,
-    Selección: selectionSort,
-    Inserción: insertionSort,
+    "Optimized Bubble Sort": bubbleSortOptimized,
+    "Selection Sort": selectionSort,
+    "Insertion Sort": insertionSort,
     ...advancedSorts
 };
 const repetitions = 7;
@@ -29,7 +29,7 @@ function createRandom(seed) {
 
 // Generate a reproducible catalog with the same seed as MiniReto 6.
 function createCatalog(size) {
-    return generarCatalogo(size, { random: createRandom(6) });
+    return generateCatalog(size, { random: createRandom(6) });
 }
 
 // Reset the pivot sequence for each timed run.
@@ -42,10 +42,10 @@ function createScenarios(size) {
     const books = createCatalog(size);
     const sorted = [...books].sort(compareBooks);
     return {
-        Aleatorio: books,
-        Ordenado: sorted,
-        Invertido: [...sorted].reverse(),
-        "Casi ordenado": displaceLateBooks(sorted, 5)
+        Random: books,
+        Sorted: sorted,
+        Reversed: [...sorted].reverse(),
+        "Nearly sorted": displaceLateBooks(sorted, 5)
     };
 }
 
@@ -99,28 +99,28 @@ function measureScenario(books, scenario, expected, sorts = algorithms) {
     return Object.entries(sorts).map(([algorithm, sort]) => {
         const result = measure(sort, books, expected);
         return {
-            Libros: books.length,
-            Estado: scenario,
-            Algoritmo: algorithm,
-            Comparaciones: result.comparisons,
-            Intercambios: result.swaps ?? "—",
-            Desplazamientos: result.shifts ?? (result.swaps === undefined ? "—" : 0),
-            "Mediana (ms)": result.milliseconds.toFixed(4),
-            "Máximo (ms)": result.maxMilliseconds.toFixed(4),
+            Books: books.length,
+            Input: scenario,
+            Algorithm: algorithm,
+            Comparisons: result.comparisons,
+            Swaps: result.swaps ?? "—",
+            Shifts: result.shifts ?? (result.swaps === undefined ? "—" : 0),
+            "Median (ms)": result.milliseconds.toFixed(4),
+            "Max (ms)": result.maxMilliseconds.toFixed(4),
             "sort (ms)": reference.milliseconds.toFixed(4),
-            Verificación: result.valid && reference.valid ? "OK" : "FALLA"
+            Verification: result.valid && reference.valid ? "OK" : "FAIL"
         };
     });
 }
 
-console.log(`Laboratorio Libro Abierto · Node.js ${process.version} · ${process.platform} ${process.arch}`);
-console.log("Medianas de siete ejecuciones después de un calentamiento, semillas 6 y 9.");
+console.log(`Libro Abierto Performance Lab · Node.js ${process.version} · ${process.platform} ${process.arch}`);
+console.log("Medians of seven runs after one warm-up, using seeds 6 and 9.");
 for (const size of [20, 1000, 10000, 100000]) {
     const scenarios = createScenarios(size);
     const sorts = size === 100000 ? advancedSorts : algorithms;
-    const entries = size === 20 ? [["Aleatorio", scenarios.Aleatorio]] : Object.entries(scenarios);
+    const entries = size === 20 ? [["Random", scenarios.Random]] : Object.entries(scenarios);
     console.table(entries.flatMap(([scenario, books]) =>
-        measureScenario(books, scenario, scenarios.Ordenado, sorts)
+        measureScenario(books, scenario, scenarios.Sorted, sorts)
     ));
 }
 

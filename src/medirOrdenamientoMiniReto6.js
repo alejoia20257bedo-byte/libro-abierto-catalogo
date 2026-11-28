@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 const assert = require("node:assert/strict");
-const { generarCatalogo, displaceLateBooks } = require("./generador");
+const { generateCatalog, displaceLateBooks } = require("./generador");
 const { byYear, bubbleSortOptimized, selectionSort, insertionSort } = require("./ordenamiento");
 
 let seed = 6;
-const books = generarCatalogo(2000, {
+const books = generateCatalog(2000, {
     // Advance the seeded generator to make the benchmark dataset reproducible.
     random() {
         seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;

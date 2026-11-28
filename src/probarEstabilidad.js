@@ -2,7 +2,7 @@
 const assert = require("node:assert/strict");
 const {
     byAuthorAndTitle, bubbleSortOptimized, selectionSort, insertionSort, measureMergeSort,
-    measureQuickSort, partition, invertir, porAnio
+    measureQuickSort, partition, reverseComparator, byYear
 } = require("./ordenamiento");
 
 const books = [
@@ -18,7 +18,7 @@ const expectedByAuthorAndTitle = [delirio, dulce, novia, buda, cobro];
 const expectedByTitle = [buda, cobro, delirio, dulce, novia];
 const expectedUnstableByAuthor = [delirio, dulce, novia, cobro, buda];
 const algorithms = {
-    bubbleSortOptimized, selectionSort, insertionSort, "Merge Sort": measureMergeSort, "Quick Sort fijo": measureQuickSort
+    bubbleSortOptimized, selectionSort, insertionSort, "Merge Sort": measureMergeSort, "Fixed-pivot Quick Sort": measureQuickSort
 };
 const selectionTrace = [];
 const results = [];
@@ -41,12 +41,12 @@ function recordResult(step, algorithm, { sortedArray, comparisons, swaps, shifts
 for (const [algorithm, sort] of Object.entries(algorithms)) {
     const combined = sort(books, byAuthorAndTitle);
     assert.deepStrictEqual(combined.sortedArray, expectedByAuthorAndTitle, algorithm);
-    recordResult("Autor y título", algorithm, combined);
+    recordResult("Author and title", algorithm, combined);
 
     // Compare titles alone to establish the order that stable sorts should preserve.
     const byTitle = sort(books, (a, b) => a.title.localeCompare(b.title, "es", { sensitivity: "base" }));
     assert.deepStrictEqual(byTitle.sortedArray, expectedByTitle, algorithm);
-    recordResult("1. Título", algorithm, byTitle);
+    recordResult("1. Title", algorithm, byTitle);
 
     // Compare authors alone and record Selection Sort's comparisons for the trace.
     const byAuthor = sort(byTitle.sortedArray, (a, b) => {
@@ -60,29 +60,29 @@ for (const [algorithm, sort] of Object.entries(algorithms)) {
         ? expectedUnstableByAuthor
         : expectedByAuthorAndTitle;
     assert.deepStrictEqual(byAuthor.sortedArray, expectedByAuthor, algorithm);
-    recordResult("2. Autor", algorithm, byAuthor);
+    recordResult("2. Author", algorithm, byAuthor);
 }
 
 console.table(results);
-console.log("Traza de Selection Sort en el segundo paso (candidato vs. mínimo):");
+console.log("Selection Sort trace for the second step (candidate vs. minimum):");
 let firstComparison = 0;
 for (let pass = 1; pass < books.length; pass++) {
     const nextComparison = firstComparison + books.length - pass;
-    console.log(`Pasada ${pass}: ${selectionTrace.slice(firstComparison, nextComparison).join(" | ")}`);
+    console.log(`Pass ${pass}: ${selectionTrace.slice(firstComparison, nextComparison).join(" | ")}`);
     firstComparison = nextComparison;
 }
-console.log("En la primera pasada, Delirio se intercambia con Buda Blues y lo deja detrás de Cobro de sangre.");
+console.log("On the first pass, Delirio swaps with Buda Blues, moving Buda Blues behind Cobro de sangre.");
 
 const quickSortTrace = [...expectedByTitle];
 const pivotIndex = partition(quickSortTrace, 0, quickSortTrace.length - 1,
     (a, b) => a.author.localeCompare(b.author, "es", { sensitivity: "base" }));
 assert.equal(pivotIndex, 2);
 assert.deepStrictEqual(quickSortTrace, expectedUnstableByAuthor);
-console.log("Quick Sort después de la primera partición por autor");
+console.log("Quick Sort after the first partition by author");
 console.log(quickSortTrace.map(book => book.title).join(" → "));
 
-const newestFirst = insertionSort(books, invertir(porAnio)).sortedArray;
+const newestFirst = insertionSort(books, reverseComparator(byYear)).sortedArray;
 assert.deepStrictEqual(newestFirst, [buda, delirio, cobro, novia, dulce]);
-console.log("De más reciente a más antiguo con invertir(porAnio)");
+console.log("Newest to oldest with reverseComparator(byYear)");
 // Display only publication years and titles for the newest-first example.
 console.table(newestFirst.map(({ year, title }) => ({ year, title })));

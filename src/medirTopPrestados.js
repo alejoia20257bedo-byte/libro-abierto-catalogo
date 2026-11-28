@@ -1,11 +1,11 @@
 const assert = require("node:assert/strict");
 const { performance } = require("node:perf_hooks");
-const { generarCatalogo } = require("./generador");
+const { generateCatalog } = require("./generador");
 const { topBorrowed, topBorrowedSelection } = require("./ordenamiento");
 
 const repetitions = 7;
 let seed = 6;
-const books = Object.freeze(generarCatalogo(10000, {
+const books = Object.freeze(generateCatalog(10000, {
     random() {
         seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
         return seed / 2 ** 32;
@@ -23,24 +23,24 @@ function measure(topK, k) {
         const elapsed = performance.now() - start;
         assert.equal(result.length, k);
         for (let index = 0; index < k; index++) {
-            assert.strictEqual(result[index], expected[index], `Resultado incorrecto en ${topK.name}, k=${k}, índice ${index}`);
+            assert.strictEqual(result[index], expected[index], `Incorrect result in ${topK.name}, k=${k}, index ${index}`);
             if (index > 0) assert.ok(result[index - 1].loans >= result[index].loans);
         }
         if (run > 0) times.push(elapsed);
     }
     times.sort((a, b) => a - b);
     return {
-        Libros: books.length,
+        Books: books.length,
         k,
-        Algoritmo: topK.name,
-        "Mediana (ms)": times[Math.floor(repetitions / 2)].toFixed(4),
-        "Préstamos primero": expected[0].loans,
-        "Préstamos último": expected[k - 1].loans,
-        Verificación: "OK"
+        Algorithm: topK.name,
+        "Median (ms)": times[Math.floor(repetitions / 2)].toFixed(4),
+        "Highest loans": expected[0].loans,
+        "Lowest loans": expected[k - 1].loans,
+        Verification: "OK"
     };
 }
 
-console.log(`Node.js ${process.version}, ${process.platform} ${process.arch}, semilla 6, ${repetitions} mediciones`);
+console.log(`Node.js ${process.version}, ${process.platform} ${process.arch}, seed 6, ${repetitions} measurements`);
 console.table([10, 5000].flatMap((k) => [
     measure(topBorrowed, k),
     measure(topBorrowedSelection, k)

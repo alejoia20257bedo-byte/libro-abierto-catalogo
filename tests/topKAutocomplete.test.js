@@ -6,7 +6,7 @@ const {
 } = require("../src/ordenamiento");
 
 for (const topK of [topBorrowed, topBorrowedSelection]) {
-    test(`${topK.name}: orden descendente, empates estables y catálogo intacto`, () => {
+    test(`${topK.name}: descending order, stable ties, and unchanged catalog`, () => {
         const [a, b, c, d, e, f] = [8, 4, 8, 12, 8, 0].map((loans, index) =>
             Object.freeze({ title: String(index), loans })
         );
@@ -17,7 +17,7 @@ for (const topK of [topBorrowed, topBorrowedSelection]) {
         assert.strictEqual(topK(books, 1)[0], d);
     });
 
-    test(`${topK.name}: límites de k y catálogo vacío`, () => {
+    test(`${topK.name}: k limits and an empty catalog`, () => {
         const books = [{ loans: 3 }, { loans: 1 }];
         for (const k of [-2, 0, 0.8, NaN]) assert.deepEqual(topK(books, k), []);
         for (const k of [2, 9, Infinity]) assert.deepEqual(topK(books, k), books);
@@ -33,7 +33,7 @@ const [delirio, casa, caida, casas, voragine, rios] = [
 const catalog = Object.freeze([casa, rios, caida, delirio, casas, voragine]);
 const sorted = mergeSort(catalog, byTitle);
 
-test("autocomplete devuelve coincidencias frecuentes, únicas o ninguna", () => {
+test("autocomplete returns frequent, unique, or missing matches", () => {
     assert.deepEqual(autocomplete(sorted, "la ca", 10), [caida, casas, casa]);
     assert.deepEqual(autocomplete(sorted, "LA CAÍ", 10), [caida]);
     assert.strictEqual(autocomplete(sorted, "del", 1)[0], delirio);
@@ -42,7 +42,7 @@ test("autocomplete devuelve coincidencias frecuentes, únicas o ninguna", () => 
     }
 });
 
-test("autocomplete admite prefijo vacío, límites de max y catálogo vacío", () => {
+test("autocomplete handles an empty prefix, result limits, and an empty catalog", () => {
     assert.deepEqual(autocomplete(sorted, "", 2), [delirio, caida]);
     assert.deepEqual(autocomplete(sorted, "", 20), sorted);
     assert.deepEqual(autocomplete(sorted, "", Infinity), sorted);
@@ -51,7 +51,7 @@ test("autocomplete admite prefijo vacío, límites de max y catálogo vacío", (
     assert.deepEqual(autocomplete([], "", 5), []);
 });
 
-test("la cota inferior devuelve el primer índice válido o el final", () => {
+test("the lower bound returns the first valid index or the end", () => {
     assert.equal(firstPrefixPosition(sorted, ""), 0);
     assert.equal(firstPrefixPosition(sorted, "la ca"), 1);
     assert.equal(firstPrefixPosition(sorted, "la ce"), 4);
@@ -59,7 +59,7 @@ test("la cota inferior devuelve el primer índice válido o el final", () => {
     assert.equal(firstPrefixPosition([], "la"), 0);
 });
 
-test("orden por título y prefijos coinciden con signos, espacios y acentos", () => {
+test("title ordering and prefix matching agree on punctuation, spaces, and accents", () => {
     const [accented, spaced, plain, hyphen, softHyphen, tight, enye, n, question] = [
         "ÁB", "a b", "ab", "a-b", "a\u00adb", "aba", "Ñandú", "Nandu", "¿Ab?"
     ].map((title) => ({ title }));

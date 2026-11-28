@@ -60,9 +60,9 @@ function generateRandomISBN(random) {
 }
 
 // Generate books with distinct ISBNs and optionally add branch copies of the first book.
-function generarCatalogo(n, { duplicateCount = 0, random = Math.random } = {}) {
+function generateCatalog(n, { duplicateCount = 0, random = Math.random } = {}) {
     if (!Number.isSafeInteger(duplicateCount) || duplicateCount < 0) {
-        throw new RangeError("duplicateCount debe ser un entero no negativo");
+        throw new RangeError("duplicateCount must be a non-negative integer");
     }
     let generatedBooks = [];
     let ISBNs = new Set();
@@ -84,7 +84,7 @@ function generarCatalogo(n, { duplicateCount = 0, random = Math.random } = {}) {
     if (duplicateCount > 0) {
         const original = generatedBooks[0];
         if (!original) {
-            throw new RangeError("Se necesita al menos un libro para crear copias");
+            throw new RangeError("At least one book is required to create copies");
         }
         original.branch = "Sede 1";
         for (let i = 0; i < duplicateCount; i++) {
@@ -97,7 +97,7 @@ function generarCatalogo(n, { duplicateCount = 0, random = Math.random } = {}) {
 // Copy a year-ordered catalog and add inversions by swapping disjoint pairs near the end.
 function displaceLateBooks(sortedBooks, changes = 0) {
     if (!Number.isSafeInteger(changes) || changes < 0) {
-        throw new RangeError("changes debe ser un entero no negativo");
+        throw new RangeError("changes must be a non-negative integer");
     }
 
     const books = [...sortedBooks];
@@ -117,16 +117,17 @@ function displaceLateBooks(sortedBooks, changes = 0) {
 // Generate a catalog ordered by year with a limited number of late inversions.
 function nearlySorted(n, changes = 0) {
     if (!Number.isSafeInteger(n) || n < 0) {
-        throw new RangeError("n debe ser un entero no negativo");
+        throw new RangeError("n must be a non-negative integer");
     }
     // Compare publication years from oldest to newest.
-    const sortedBooks = generarCatalogo(n).sort((a, b) => a.year - b.year);
+    const sortedBooks = generateCatalog(n).sort((a, b) => a.year - b.year);
     return displaceLateBooks(sortedBooks, changes);
 }
 
 module.exports = {
-    generarCatalogo,
+    generateCatalog,
     nearlySorted,
-    casiOrdenado: nearlySorted,
-    displaceLateBooks
+    displaceLateBooks,
+    generarCatalogo: generateCatalog,
+    casiOrdenado: nearlySorted
 };
