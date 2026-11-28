@@ -483,3 +483,26 @@ Medición en Node.js v24.22.3 sobre macOS arm64, con semillas 6 para el catálog
 | Casi ordenada | 38,2024 | 42,6168 | 25,9732 | 27,4480 |
 
 Todas las ejecuciones medidas de ambos algoritmos con 100.000 libros quedaron por debajo de un segundo. Las mediciones históricas de los MiniRetos 8 y 9 corresponden a sus versiones del laboratorio.
+
+## MiniReto 12 — Lanzamiento de Libro Abierto v1.0
+
+`node src/catalogo.js` presenta la red con un catálogo sintético de 10.003 registros, incluidas tres copias en sedes adicionales. Prepara dos vistas con Merge Sort para buscar copias por ISBN y sugerir títulos por prefijo mediante búsqueda binaria. La demostración conserva las consultas lineales de título, autor y subcadena, obtiene los diez libros con más préstamos y ordena una exhibición de 20 libros por año con Inserción estable. La prueba de la demostración desactiva `Array.prototype.sort` en el proceso que ejecuta el catálogo.
+
+### Cierre de los 12 MiniRetos
+
+| MiniReto | Trabajo de la semana | Commit principal |
+|---:|---|---|
+| 1 | Modelo de libro, generación de ISBN únicos y exploración de la muestra. | `a45619e` |
+| 2 | Búsquedas lineales por título, autor y subcadena con conteos y trazas. | `b209400` |
+| 3 | Búsqueda binaria por ISBN en variantes iterativa y recursiva. | `55107f0` |
+| 4 | Catálogo v0.1 con duplicados por sede, primera posición y conteo de copias. | `c27ad68` |
+| 5 | Burbuja simple y optimizada, con comparaciones, intercambios y primeras pasadas. | `8f5f7a4` |
+| 6 | Selección e Inserción, con trazas y comparación de cuatro estados de entrada. | `cb8a48a` |
+| 7 | Comparadores compuestos e invertidos, y experimento de estabilidad al ordenar en dos pasadas. | `cbd4701` |
+| 8 | Laboratorio v0.2 y Merge Sort estable, con árbol de fusión y mediciones de crecimiento. | `61a8027` |
+| 9 | Quick Sort con pivotes fijo y aleatorio, traza de Lomuto y comparación de estabilidad. | `b954983` |
+| 10 | Ranking Top-K, autocompletado por prefijo y mediciones con 10.000 libros. | `0bb9e19` |
+| 11 | Laboratorio final de cinco algoritmos con verificación automática hasta 100.000 libros. | `881028e` |
+| 12 | Demostración integrada, decisiones técnicas, documentación de producto y cierre del lanzamiento. | `v1.0` |
+
+El historial del MiniReto 8 incluye también el commit `863495a`, que incorporó el laboratorio v0.2 antes de los ejercicios de Merge Sort. Se conservan los commits originales.

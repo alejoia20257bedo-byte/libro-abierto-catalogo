@@ -1,6 +1,6 @@
 # Libro Abierto — Catálogo
 
-Libro Abierto v0.2 es un catálogo sintético en JavaScript con búsquedas por título exacto, autor exacto, subcadena del título o ISBN y un laboratorio de ordenamiento. Requiere Node.js 20 o posterior y funciona sin dependencias externas.
+Libro Abierto v1.0 es un catálogo demostrativo para la red de bibliotecas. Permite encontrar títulos, autores y todas las sedes de un ISBN, consultar los libros más prestados, sugerir títulos por prefijo y preparar listas de exhibición. Requiere Node.js 20.6 o posterior y funciona sin dependencias externas.
 
 ## Ejecutar el catálogo
 
@@ -8,7 +8,7 @@ Libro Abierto v0.2 es un catálogo sintético en JavaScript con búsquedas por t
 node src/catalogo.js
 ```
 
-El reporte genera 10 000 libros con ISBN distintos y añade tres copias del primer ISBN en otras sedes. Muestra el algoritmo, el resultado y las comparaciones de cada consulta. El ejemplo por ISBN incluye un grupo de cuatro copias, un registro único y un ISBN ausente.
+La demostración genera 10.000 libros sintéticos y añade tres copias del primer ISBN en otras sedes. Muestra las búsquedas por título, autor, palabra e ISBN, el top 10 de préstamos, tres ejemplos de autocompletado y una exhibición de 20 libros en orden cronológico. Las dos copias ordenadas del catálogo se preparan con Merge Sort al iniciar.
 
 ```js
 const { crearCatalogo } = require("./src/catalogo");
@@ -19,6 +19,9 @@ catalogo.porTitulo(title); // Primer título exacto
 catalogo.porAutor(author); // Todos los registros del autor
 catalogo.porPalabra(title.split(" ")[0]); // Todos los títulos que contienen la subcadena
 catalogo.porISBN(isbn); // { position, books, count, comparisons, binaryComparisons, scanComparisons }
+catalogo.topPrestados(10);
+catalogo.autocompletar(title.slice(0, 2), 5);
+catalogo.exhibicionPorAnio(catalogo.libros.slice(0, 20));
 ```
 
 Las búsquedas de texto recorren el catálogo original. La búsqueda por ISBN usa una copia ordenada, localiza la primera posición y devuelve todos los registros con ese ISBN. Si falta el ISBN, la posición es `-1` y el total de copias es cero.
@@ -81,19 +84,34 @@ Consulta la [bitácora](bitacora.md) para ver las decisiones sobre los ISBN y la
 
 ## Comparar algoritmos de ordenamiento
 
-En `src/ordenamiento.js` están Burbuja (simple y optimizada), Selección, Inserción, Merge Sort y dos variantes de Quick Sort. Se pueden combinar con los comparadores por año (`byYear`), autor y título (`byAuthorAndTitle`) y préstamos descendentes (`byLoansDescending`). `reverseComparator` invierte el orden de cualquier comparador.
-
 ```sh
 node src/laboratorio.js
 ```
 
-El laboratorio ejecuta los seis algoritmos con 500, 1.000, 2.000 y 4.000 libros, en orden aleatorio, ordenado, invertido y casi ordenado. Muestra comparaciones, intercambios y desplazamientos cuando el algoritmo los cuenta, además de la mediana de tiempo junto con `Array.prototype.sort`. Verifica todos los resultados y señala cualquier error con `FALLA`. También compara el conteo de Merge Sort con `n × log₂(n)` para 1.000, 10.000 y 100.000 libros y mide casos de 20 y 10.000 libros para las recomendaciones de la [bitácora](bitacora.md#minireto-8--laboratorio-de-ordenamiento-v02).
+El laboratorio compara cinco algoritmos con 1.000 y 10.000 libros, y los dos avanzados con 100.000. Cada tamaño se prueba con entradas aleatorias, ordenadas, invertidas y casi ordenadas. También mide una lista de exhibición de 20 libros. Reporta comparaciones, movimientos cuando se cuentan, mediana y máximo en milisegundos, y un tiempo de referencia de `Array.prototype.sort`. Cada ejecución medida comprueba tanto el orden como la identidad de los libros devueltos. El proceso devuelve un código de error si alguna verificación falla.
 
-`mergeSort(array, compare)` devuelve una copia ordenada de forma estable. `measureMergeSort(array, compare)` devuelve esa copia en `sortedArray` junto con el número de llamadas al comparador en `comparisons`.
+| Algoritmo | Tiempo | Estable | Uso en Libro Abierto |
+|---|---|---|---|
+| Burbuja optimizada | O(n) mejor caso, O(n²) promedio y peor caso | Sí | Laboratorio y trazas de intercambios |
+| Selección | Θ(n²) | No | Laboratorio y experimento de estabilidad |
+| Inserción | O(n) mejor caso, O(n²) promedio y peor caso | Sí | Exhibiciones por año y listas con pocas inversiones |
+| Merge Sort | Θ(n log n) | Sí | Copias por ISBN y título, y ranking completo de préstamos |
+| Quick Sort | O(n log n) esperado con pivote aleatorio y claves distintas, O(n²) peor caso | No | Laboratorio con pivote aleatorio. La variante fija se conserva para las trazas del MiniReto 9 |
+| Selección parcial Top-K | O(k × n) | Sí, por índice original | Ranking alternativo para valores pequeños de k |
+| Búsqueda lineal | O(n) peor caso | No aplica | Título exacto, autor y subcadena |
+| Búsqueda binaria y recorrido | O(log n + k) en una copia ordenada | No aplica | Copias por ISBN y sugerencias por prefijo, con k resultados |
 
-`quickSort(array, compare)` ordena una copia con el último elemento de cada tramo como pivote. `quickSortRandomInPlace(array, compare)` modifica y devuelve el arreglo recibido, con un pivote aleatorio por tramo. Acepta un tercer argumento opcional para proporcionar una función aleatoria que devuelva valores en `[0, 1)`. `measureQuickSort` y `measureQuickSortRandom` ordenan copias y devuelven `{ sortedArray, comparisons }`. El laboratorio mide ambas variantes con 10.000 libros aleatorios y ordenados. Los resultados y las trazas están en la [bitácora](bitacora.md#minireto-9--quick-sort).
+Las complejidades de búsqueda tratan la comparación de claves como una operación de costo constante. Para autocompletar también cuenta la longitud de los títulos y del prefijo. La [bitácora](bitacora.md#minireto-10--top-k-y-autocompletado) detalla ese costo.
 
-### Experimentos anteriores
+## Decisiones técnicas
+
+1. **Reordenamiento nocturno de 10.000 libros.** Usar Merge Sort para preparar las vistas por ISBN y título. En el laboratorio con entrada aleatoria tardó 3,5465 ms (120.451 comparaciones), frente a 55,3794 ms de Inserción. Quick Sort aleatorio tardó 1,9576 ms en ese escenario. Merge Sort ofrece un límite de O(n log n) y conserva el orden entre copias del mismo ISBN o títulos que empatan después de la normalización.
+2. **Inserción diaria en una lista ya ordenada.** Usar Inserción cuando las altas dejan pocas inversiones locales. Con 10.000 libros y cinco inversiones hizo 10.004 comparaciones y cinco desplazamientos en 0,1416 ms, frente a 2,5356 ms de Merge Sort. Si se acumulan altas que deben cruzar gran parte de la lista, reconstruir la vista con Merge Sort.
+3. **Exhibición de 20 libros.** Usar Inserción por año para conservar el orden de selección en los empates. En la lista aleatoria de 20 libros del laboratorio, con el comparador común de año e ISBN, Inserción tardó 0,0047 ms, Merge Sort 0,0117 ms y Quick Sort aleatorio 0,0132 ms. La demostración compara solo el año para preservar el orden editorial entre publicaciones del mismo año.
+
+Las cifras son medianas en Node.js v24.22.3 sobre macOS arm64. Con 100.000 libros, los máximos observados entre los cuatro estados fueron 69,9137 ms para Merge Sort y 55,4487 ms para Quick Sort aleatorio. [Metodología y resultados](bitacora.md#minireto-11--laboratorio-final).
+
+## Experimentos anteriores
 
 ```sh
 node src/medirOrdenamientoMiniReto6.js

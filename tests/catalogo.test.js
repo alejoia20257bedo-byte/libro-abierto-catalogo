@@ -87,3 +87,30 @@ test("valida las copias adicionales y conserva la generación sin copias", () =>
     // Attempt to request a fractional number of copies.
     assert.throws(() => generarCatalogo(1, { duplicateCount: 1.5 }), RangeError);
 });
+
+// Exercise the release through its public catalog methods.
+test("integra ranking, autocompletado y exhibición con las vistas del catálogo", () => {
+    const { normalizeText } = require("../src/ordenamiento");
+    const catalogo = crearCatalogo();
+    const { libros, librosPorTitulo } = catalogo;
+    assert.notEqual(libros, librosPorTitulo);
+    const prefijo = libros[0].title.split(" ")[0];
+    assert.deepEqual(
+        catalogo.autocompletar(prefijo.toUpperCase(), 5),
+        librosPorTitulo.filter(book => normalizeText(book.title).startsWith(prefijo)).slice(0, 5)
+    );
+    assert.deepEqual(catalogo.autocompletar("zzz", 5), []);
+    assert.deepEqual(catalogo.topPrestados(10), [...libros].sort((a, b) => b.loans - a.loans).slice(0, 10));
+    const seleccion = Object.freeze(libros.slice(0, 20));
+    assert.deepEqual(catalogo.exhibicionPorAnio(seleccion), [...seleccion].sort((a, b) => a.year - b.year));
+});
+
+test("ejecuta la demostración v1.0 completa sin Array.prototype.sort", () => {
+    const script = path.join(__dirname, "../src/catalogo.js");
+    const disableSort = 'Array.prototype.sort = () => { throw new Error("sort nativo"); };';
+    const preload = `data:text/javascript,${encodeURIComponent(disableSort)}`;
+    const output = execFileSync(process.execPath, ["--import", preload, script], { encoding: "utf8" });
+    for (const heading of ["Libro Abierto v1.0", "ISBN", "Top 10", "Autocompletado", "Catálogo de exhibición"]) {
+        assert.ok(output.includes(heading), heading);
+    }
+});

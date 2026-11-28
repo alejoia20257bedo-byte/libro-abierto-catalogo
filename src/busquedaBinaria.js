@@ -1,7 +1,8 @@
+const { mergeSort } = require("./ordenamiento");
+
 // Return an ISBN-ordered copy for binary search.
 function sortBooksByISBN(books) {
-    // Compare ISBN strings in ascending order.
-    return [...books].sort((a, b) => a.isbn.localeCompare(b.isbn));
+    return mergeSort(books, (a, b) => a.isbn.localeCompare(b.isbn));
 }
 
 // Find an ISBN by iterative binary search and optionally report each step.
