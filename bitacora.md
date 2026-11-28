@@ -468,3 +468,18 @@ Se prepara una copia ordenada con `mergeSort(books, porTitulo)`. `normalizarText
 La preparación hace O(n log n) comparaciones y se reutiliza mientras se conserve el orden de los títulos. Cada consulta sobre el catálogo preordenado hace O(log n + k) operaciones sobre cadenas, donde `k` es el número de resultados devueltos. El recorrido puede examinar un título adicional. La normalización, la comparación y `startsWith` también dependen de la longitud de los textos. Si L acota la longitud de los títulos y del prefijo, el tiempo se acota por O(L × n log n) para preparar el catálogo y O(L × (log n + k + 1)) para consultar.
 
 El [README](README.md#minireto-10--top-k-y-autocompletado) incluye las instrucciones de uso, pruebas y medición.
+
+## MiniReto 11 — Laboratorio final
+
+El laboratorio v1.0 prueba Burbuja optimizada, Selección, Inserción, Merge Sort y Quick Sort con pivote aleatorio sobre 1.000 y 10.000 libros. Con 100.000 ejecuta Merge Sort y Quick Sort aleatorio. Para cada tamaño comprueba entradas aleatorias, ordenadas, invertidas y casi ordenadas. Agrega una lista aleatoria de 20 libros para evaluar la exhibición. El comparador usa año e ISBN como desempate, con comparación lexicográfica para los ISBN sintéticos de longitud fija. Cada salida medida se verifica contra la referencia nativa por longitud, orden e identidad de los registros. Las 53 filas dieron `OK`.
+
+Medición en Node.js v24.22.3 sobre macOS arm64, con semillas 6 para el catálogo y 9 para los pivotes. Se midieron siete ejecuciones tras un calentamiento. La generación y la verificación quedaron fuera del cronómetro. Con 100.000 libros se obtuvieron estos tiempos.
+
+| Entrada | Merge Sort mediana (ms) | Merge Sort máximo (ms) | Quick Sort aleatorio mediana (ms) | Quick Sort aleatorio máximo (ms) |
+|---|---:|---:|---:|---:|
+| Aleatoria | 50,4280 | 69,9137 | 40,8893 | 55,4487 |
+| Ordenada | 39,1794 | 42,3880 | 28,0246 | 36,8710 |
+| Invertida | 42,1060 | 60,0048 | 31,0245 | 32,1532 |
+| Casi ordenada | 38,2024 | 42,6168 | 25,9732 | 27,4480 |
+
+Todas las ejecuciones medidas de ambos algoritmos con 100.000 libros quedaron por debajo de un segundo. Las mediciones históricas de los MiniRetos 8 y 9 corresponden a sus versiones del laboratorio.

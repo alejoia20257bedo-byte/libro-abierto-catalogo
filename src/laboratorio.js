@@ -1,22 +1,20 @@
 #!/usr/bin/env node
-const assert = require("node:assert/strict");
 const { performance } = require("node:perf_hooks");
 const { generarCatalogo, displaceLateBooks } = require("./generador");
 const {
     byYear, bubbleSortOptimized, selectionSort, insertionSort, measureMergeSort,
-    measureQuickSort, measureQuickSortRandom
+    measureQuickSortRandom
 } = require("./ordenamiento");
 
-const quickSorts = {
-    "Quick Sort fijo": measureQuickSort,
+const advancedSorts = {
+    "Merge Sort": measureMergeSort,
     "Quick Sort aleatorio": measureSeededQuickSort
 };
 const algorithms = {
     "Burbuja optimizada": bubbleSortOptimized,
     Selección: selectionSort,
     Inserción: insertionSort,
-    "Merge Sort": measureMergeSort,
-    ...quickSorts
+    ...advancedSorts
 };
 const repetitions = 7;
 let failed = false;
@@ -53,7 +51,7 @@ function createScenarios(size) {
 
 // Break year ties using the fixed-width numeric ISBN strings.
 function compareBooks(a, b) {
-    return byYear(a, b) || a.isbn.localeCompare(b.isbn, "en");
+    return byYear(a, b) || (a.isbn < b.isbn ? -1 : Number(a.isbn > b.isbn));
 }
 
 // Check adjacent pairs in the returned array.
@@ -73,7 +71,8 @@ function nativeSort(books, compare) {
 
 // Warm up once and report the median of seven timings, verifying outside the timed interval.
 function measure(sort, books, expected) {
-    let result = sort(books, compareBooks);
+    sort(books, compareBooks);
+    let result;
     const times = [];
     let valid = true;
     for (let i = 0; i < repetitions; i++) {
@@ -90,7 +89,7 @@ function measure(sort, books, expected) {
     failed ||= !valid;
     // Sort timing samples numerically so the middle value is the median.
     times.sort((a, b) => a - b);
-    return { ...result, milliseconds: times[Math.floor(repetitions / 2)], valid };
+    return { ...result, milliseconds: times[Math.floor(repetitions / 2)], maxMilliseconds: times.at(-1), valid };
 }
 
 // Measure the native reference once per scenario and show it beside each algorithm.
@@ -106,55 +105,24 @@ function measureScenario(books, scenario, expected, sorts = algorithms) {
             Comparaciones: result.comparisons,
             Intercambios: result.swaps ?? "—",
             Desplazamientos: result.shifts ?? (result.swaps === undefined ? "—" : 0),
-            "Tiempo (ms)": result.milliseconds.toFixed(4),
+            "Mediana (ms)": result.milliseconds.toFixed(4),
+            "Máximo (ms)": result.maxMilliseconds.toFixed(4),
             "sort (ms)": reference.milliseconds.toFixed(4),
             Verificación: result.valid && reference.valid ? "OK" : "FALLA"
         };
     });
 }
 
-const rows = [];
-for (const size of [500, 1000, 2000, 4000]) {
+console.log(`Laboratorio Libro Abierto · Node.js ${process.version} · ${process.platform} ${process.arch}`);
+console.log("Medianas de siete ejecuciones después de un calentamiento, semillas 6 y 9.");
+for (const size of [20, 1000, 10000, 100000]) {
     const scenarios = createScenarios(size);
-    for (const [scenario, books] of Object.entries(scenarios)) {
-        rows.push(...measureScenario(books, scenario, scenarios.Ordenado));
-    }
+    const sorts = size === 100000 ? advancedSorts : algorithms;
+    const entries = size === 20 ? [["Aleatorio", scenarios.Aleatorio]] : Object.entries(scenarios);
+    console.table(entries.flatMap(([scenario, books]) =>
+        measureScenario(books, scenario, scenarios.Ordenado, sorts)
+    ));
 }
-console.table(rows);
-
-const display = createScenarios(20);
-const fullCatalog = createScenarios(10000);
-console.log("Quick Sort con 10.000 libros");
-const sortedQuickSortRows = measureScenario(fullCatalog.Ordenado, "Ordenado", fullCatalog.Ordenado, quickSorts);
-assert.equal(sortedQuickSortRows[0].Comparaciones, 49_995_000);
-console.table([
-    ...measureScenario(fullCatalog.Aleatorio, "Aleatorio", fullCatalog.Ordenado, quickSorts),
-    ...sortedQuickSortRows
-]);
-
-console.log("Mediciones adicionales para las recomendaciones");
-console.table([
-    ...measureScenario(display.Aleatorio, "Aleatorio", display.Ordenado),
-    ...measureScenario(fullCatalog.Aleatorio, "Aleatorio", fullCatalog.Ordenado),
-    ...measureScenario(fullCatalog["Casi ordenado"], "Casi ordenado", fullCatalog.Ordenado)
-]);
-
-console.log("Comparaciones de Merge Sort frente a n × log₂(n)");
-console.table([1000, 10000, 100000].map(size => {
-    const books = createCatalog(size);
-    const { sortedArray, comparisons } = measureMergeSort(books, compareBooks);
-    const expected = nativeSort(books, compareBooks).sortedArray;
-    const baseline = size * Math.log2(size);
-    assert.equal(sortedArray.length, expected.length);
-    assert.ok(sortedArray.every((book, index) => book === expected[index]));
-    assert.ok(comparisons < baseline);
-    return {
-        Libros: size,
-        Comparaciones: comparisons,
-        "n × log₂(n)": baseline.toFixed(2),
-        "Por debajo": "Sí"
-    };
-}));
 
 if (failed) {
     process.exitCode = 1;
