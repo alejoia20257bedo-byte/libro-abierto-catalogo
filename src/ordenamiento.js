@@ -244,6 +244,85 @@ function measureQuickSortRandom(array, compare, random = Math.random) {
     return { sortedArray, comparisons }
 }
 
+// Return the most borrowed books, preserving catalog order when loan counts tie.
+function topBorrowed(books, k) {
+    const limit = Math.min(Math.trunc(k), books.length);
+    if (!(limit > 0)) return [];
+
+    return mergeSort(books, byLoansDescending).slice(0, limit);
+}
+
+// Select only the requested positions, keeping the original index as a tie-breaker.
+function topBorrowedSelection(books, k) {
+    const limit = Math.min(Math.trunc(k), books.length);
+    if (!(limit > 0)) return [];
+
+    const positions = books.map((_, index) => index);
+    for (let i = 0; i < limit; i++) {
+        let maxIndex = i;
+        for (let j = i + 1; j < positions.length; j++) {
+            const candidate = positions[j];
+            const best = positions[maxIndex];
+            const comparison = byLoansDescending(books[candidate], books[best]);
+            if (comparison < 0 || (comparison === 0 && candidate < best)) {
+                maxIndex = j;
+            }
+        }
+        [positions[i], positions[maxIndex]] = [positions[maxIndex], positions[i]];
+    }
+    return positions.slice(0, limit).map((index) => books[index]);
+}
+
+// Fold accents and case while keeping punctuation and spacing.
+function normalizeText(text) {
+    return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
+// Use code-unit order so titles sharing a literal prefix remain contiguous.
+function compareNormalizedText(left, right) {
+    if (left < right) return -1;
+    if (left > right) return 1;
+    return 0;
+}
+
+// Compare titles for the catalog used by autocomplete.
+function byTitle(bookA, bookB) {
+    return compareNormalizedText(normalizeText(bookA.title), normalizeText(bookB.title));
+}
+
+// Find the first position at or after the prefix in a catalog ordered by byTitle.
+function firstPrefixPosition(sortedBooks, prefix) {
+    const normalizedPrefix = normalizeText(prefix);
+    let left = 0;
+    let right = sortedBooks.length;
+    while (left < right) {
+        const middle = Math.floor((left + right) / 2);
+        const normalizedBookTitle = normalizeText(sortedBooks[middle].title);
+        if (compareNormalizedText(normalizedBookTitle, normalizedPrefix) < 0) {
+            left = middle + 1;
+        } else {
+            right = middle;
+        }
+    }
+    return left;
+}
+
+// Return up to max consecutive matches from a catalog ordered by byTitle.
+function autocomplete(sortedBooks, prefix, max) {
+    const limit = Math.min(Math.trunc(max), sortedBooks.length);
+    if (!(limit > 0)) return [];
+
+    const firstPosition = firstPrefixPosition(sortedBooks, prefix);
+    const normalizedPrefix = normalizeText(prefix);
+    const results = [];
+    for (let index = firstPosition; index < sortedBooks.length && results.length < limit; index++) {
+        const currentBook = sortedBooks[index];
+        if (!normalizeText(currentBook.title).startsWith(normalizedPrefix)) break;
+        results.push(currentBook);
+    }
+    return results;
+}
+
 module.exports = {
     byYear,
     porAnio: byYear,
@@ -263,5 +342,17 @@ module.exports = {
     quickSort,
     quickSortRandomInPlace,
     measureQuickSort,
-    measureQuickSortRandom
+    measureQuickSortRandom,
+    topBorrowed,
+    topPrestados: topBorrowed,
+    topBorrowedSelection,
+    topPrestadosSeleccion: topBorrowedSelection,
+    normalizeText,
+    normalizarTexto: normalizeText,
+    byTitle,
+    porTitulo: byTitle,
+    firstPrefixPosition,
+    primeraPosicionPrefijo: firstPrefixPosition,
+    autocomplete,
+    autocompletar: autocomplete
 };

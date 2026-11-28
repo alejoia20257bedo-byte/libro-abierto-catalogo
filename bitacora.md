@@ -443,3 +443,28 @@ La inversión de los títulos de Mario Mendoza se produce en el último intercam
 | Merge Sort del repositorio | Θ(n log n) | Θ(n log n) | Θ(n log n) | O(n) de arreglos auxiliares y O(log n) de pila | Sí |
 
 Los mejores casos de Quick Sort tienen particiones equilibradas. Con pivote aleatorio, las particiones extremas siguen siendo posibles. Si todas las claves empatan, la regla `<=` de Lomuto genera una partición extrema en cada paso, incluso con pivote aleatorio. Merge Sort divide por la mitad y procesa todos los niveles. Al fusionar, toma primero el elemento de la mitad izquierda cuando hay empate.
+
+## MiniReto 10 — Top-K y autocompletado
+
+### Top-K de préstamos
+
+`topPrestados` (`topBorrowed`) ordena una copia con Merge Sort y devuelve los primeros `k` libros. `topPrestadosSeleccion` (`topBorrowedSelection`) recorre las posiciones pendientes para elegir el siguiente libro más prestado. El índice original desempata en selección y Merge Sort conserva el mismo orden por estabilidad. El catálogo original se conserva en ambos casos. Un límite positivo fraccionario se trunca, los límites mayores que el catálogo devuelven todos los libros disponibles en orden y un límite menor que uno o `NaN` devuelve un arreglo vacío.
+
+`node src/medirTopPrestados.js` usó un único catálogo de 10.000 libros con semilla 6 en Node.js v24.22.3, macOS arm64. Cada mediana corresponde a siete llamadas después de una de calentamiento. Los tiempos incluyen el trabajo completo de cada función. La generación del catálogo, la ordenación de referencia y las verificaciones quedaron fuera del intervalo medido. Cada salida se comprobó por longitud, préstamos descendentes e identidad de cada libro frente a una ordenación nativa estable.
+
+| k | Merge Sort (ms) | Selección parcial (ms) | Préstamos del primero | Préstamos del último | Verificación |
+|---:|---:|---:|---:|---:|:---:|
+| 10 | 2,7575 | 0,7719 | 500 | 500 | OK |
+| 5.000 | 2,7527 | 268,1924 | 500 | 253 | OK |
+
+Merge Sort tarda O(n log n) y usa O(n) espacio auxiliar. La selección parcial tarda O(k × n) para `1 ≤ k ≤ n` y usa O(n) espacio auxiliar para los índices. En esta ejecución, con `k = 10`, selección hizo 99.945 comparaciones y tardó menos que ordenar todo el catálogo. Con `k = 5.000`, recorrió suficientes tramos para llegar a 37.497.500 comparaciones y tardó más. Los tiempos dependen de la máquina y de la ejecución.
+
+### Autocompletado por prefijo
+
+Se prepara una copia ordenada con `mergeSort(books, porTitulo)`. `normalizarTexto` descompone el texto con NFD, elimina las marcas combinantes del bloque U+0300 a U+036F y convierte a minúsculas. Así, `Ñ` y `n` coinciden. Los signos y los espacios se mantienen. `porTitulo` y `primeraPosicionPrefijo` comparan las cadenas normalizadas por unidades UTF-16, de modo que las coincidencias de `startsWith` quedan contiguas. La colación española puede tratar como equivalentes cadenas que tienen distintos prefijos literales, por ejemplo con un guion blando intercalado.
+
+`primeraPosicionPrefijo` devuelve el primer índice con una clave igual o mayor que el prefijo, o la longitud del catálogo si todas son menores. `autocompletar` recorre las coincidencias consecutivas hasta alcanzar el límite o encontrar el primer título que ya no coincide. Un prefijo vacío devuelve los primeros títulos hasta el límite. Las pruebas cubren prefijos frecuentes, únicos y ausentes, títulos equivalentes por acentos o mayúsculas, puntuación, espacios, catálogos vacíos y límites de resultados.
+
+La preparación hace O(n log n) comparaciones y se reutiliza mientras se conserve el orden de los títulos. Cada consulta sobre el catálogo preordenado hace O(log n + k) operaciones sobre cadenas, donde `k` es el número de resultados devueltos. El recorrido puede examinar un título adicional. La normalización, la comparación y `startsWith` también dependen de la longitud de los textos. Si L acota la longitud de los títulos y del prefijo, el tiempo se acota por O(L × n log n) para preparar el catálogo y O(L × (log n + k + 1)) para consultar.
+
+El [README](README.md#minireto-10--top-k-y-autocompletado) incluye las instrucciones de uso, pruebas y medición.

@@ -112,3 +112,27 @@ node src/probarEstabilidad.js
 ```
 
 El script compara una ordenación por autor y título con dos ordenaciones sucesivas, primero por título y luego por autor. Muestra las trazas de Selección y Quick Sort con pivote fijo, además del resultado de `invertir(porAnio)`. Los resultados están en la [bitácora del MiniReto 7](bitacora.md#minireto-7--orden-por-autor-y-título) y en la del [MiniReto 9](bitacora.md#minireto-9--quick-sort).
+
+## MiniReto 10 — Top-K y autocompletado
+
+```js
+const books = require("./src/muestra");
+const {
+    topPrestados, topPrestadosSeleccion, mergeSort, porTitulo, autocompletar
+} = require("./src/ordenamiento");
+
+topPrestados(books, 3);
+topPrestadosSeleccion(books, 3);
+const porTituloOrdenado = mergeSort(books, porTitulo);
+autocompletar(porTituloOrdenado, "la", 5);
+```
+
+Ambos métodos Top-K devuelven libros de mayor a menor número de préstamos y conservan el orden original en los empates. Para reutilizar el catálogo en varias consultas de autocompletado, ordénalo una vez con `mergeSort(books, porTitulo)`. Los prefijos ignoran mayúsculas y diacríticos, conservan signos y espacios y pueden estar vacíos para obtener los primeros títulos. Los límites positivos se truncan al entero y se acotan al tamaño del catálogo.
+
+```sh
+node --test tests/topKAutocomplete.test.js
+node src/medirTopPrestados.js
+node --test
+```
+
+Los resultados y la complejidad están en la [bitácora del MiniReto 10](bitacora.md#minireto-10--top-k-y-autocompletado).
